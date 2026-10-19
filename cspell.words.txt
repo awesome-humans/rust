@@ -5,6 +5,7 @@ agentskills
 Aleksandrov
 Alfa
 anssi
+ANSSI
 Armin
 axum
 backpressure
