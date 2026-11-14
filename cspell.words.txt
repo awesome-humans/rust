@@ -5,7 +5,6 @@ agentskills
 Aleksandrov
 Alfa
 anssi
-ANSSI
 ANSSI's
 Armin
 axum
