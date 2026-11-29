@@ -41,7 +41,9 @@ HOTPATH
 hyperbezier
 impls
 insta
+interleavings
 Jakub
+Kani
 katex
 Kladov
 Kobzol
