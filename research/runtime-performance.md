@@ -1,6 +1,6 @@
 ---
 targets: [rust-1.99, edition-2024]
-last-reviewed: 2026-11-12
+last-reviewed: 2026-11-29
 sources:
   [
     corrode,
@@ -34,7 +34,7 @@ Everything here is stable in Rust 1.99.1 (released 2026-10-15), the release this
 
 `matklad` adds two working rules for benchmarks. Tune the input so a run takes about 300 milliseconds: under about 10 milliseconds, fixed costs distort it ([Alex Kladov: Benchmark In Milliseconds](https://matklad.github.io/2026/10/05/benchmark-milliseconds.html), 2026-10-05). Make benchmark inputs overridable at run time, and print or hash the result, so the compiler can't delete or constant-fold the work. Don't rely on `std::hint::black_box` alone ([Do Not Optimize Away](https://matklad.github.io/2025/12/09/do-not-optimize-away.html), 2025-12-09). `black_box` has been stable since 1.66, and its documentation calls it a hint, not a guarantee ([`std::hint::black_box`](https://doc.rust-lang.org/std/hint/fn.black_box.html)).
 
-**Benchmark harnesses.** `#[bench]` is nightly-only. `nnethercote` lists Criterion, Divan, Gungraun (renamed from Iai-Callgrind on 2026-04-23) for instruction counts, Bencher for continuous benchmarking, and hyperfine for whole programs, without ranking them ([Benchmarking](https://nnethercote.github.io/perf-book/benchmarking.html)). No roster source picks between Criterion and Divan. Divan's own README shows `#[divan::bench]` attributes and `cargo test --benches` running each benchmark once as a test ([divan](https://github.com/nvzqz/divan), crate documentation). [What this means for the repository](#what-this-means-for-the-repository) leaves the choice open.
+**Benchmark harnesses.** `#[bench]` is nightly-only. `nnethercote` lists Criterion, Divan, Gungraun for instruction counts, Bencher for continuous benchmarking, and hyperfine for whole programs, without ranking them ([Benchmarking](https://nnethercote.github.io/perf-book/benchmarking.html)). Gungraun was Iai-Callgrind until its 0.17.0 release on 2025-09-21 ([gungraun: CHANGELOG](https://github.com/gungraun/gungraun/blob/main/CHANGELOG.md), a reference, read 2026-11-29). No roster source picks between Criterion and Divan. Divan's own README shows `#[divan::bench]` attributes and `cargo test --benches` running each benchmark once as a test ([divan](https://github.com/nvzqz/divan), crate documentation). [What this means for the repository](#what-this-means-for-the-repository) leaves the choice open.
 
 ## Release profile
 
@@ -156,7 +156,7 @@ struct Token {
 const _: () = assert!(size_of::<Token>() <= 12);
 ```
 
-The two programs pass `CARGO_BUILD_WARNINGS=deny cargo check`, `CARGO_BUILD_WARNINGS=deny cargo clippy`, and `cargo clippy -- -D warnings -W clippy::pedantic` on 1.99.1, with no crate beyond `std` (editor's probe, 2026-11-12). The fragment passes the same checks only inside a `main` that reads its fields, and fails `dead_code` on its own.
+The two programs pass `CARGO_BUILD_WARNINGS=deny cargo check`, `CARGO_BUILD_WARNINGS=deny cargo clippy`, and `CARGO_BUILD_WARNINGS=deny cargo clippy -- -W clippy::pedantic` on 1.99.1, with no crate beyond `std` (editor's probes, 2026-11-12 and 2026-11-29). The fragment passes the same checks only inside a `main` that reads its fields, and fails `dead_code` on its own.
 
 **Clippy enforces part of this.** The `perf` group is warn-by-default and has 38 lints on the stable list, including `large_enum_variant`, `box_collection`, `redundant_allocation`, `slow_vector_initialization`, `unnecessary_to_owned`, `unbuffered_bytes`, and `regex_creation_in_loops` ([Clippy lints](https://clippy.rust-lang.org/stable/index.html); the count and every group named in this paragraph checked with `cargo clippy -- -W help` on 1.99.1, 2026-11-14). The book doesn't repeat what Clippy catches by default ([Linting](https://nnethercote.github.io/perf-book/linting.html)). Related lints outside `perf`: `large_types_passed_by_value`, `trivially_copy_pass_by_ref`, `needless_pass_by_value`, `inefficient_to_string`, `large_futures`, and `large_stack_arrays` are pedantic, and `redundant_clone` and `needless_collect` are nursery.
 
