@@ -92,6 +92,7 @@ rustflags
 Rustonomicon
 Ryhl
 SAFEWRAPPING
+samply
 scannable
 Segoe
 smol
