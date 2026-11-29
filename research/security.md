@@ -1,6 +1,6 @@
 ---
 targets: [rust-1.99, edition-2024]
-last-reviewed: 2026-11-12
+last-reviewed: 2026-11-29
 sources: [anssi-rust, corrode, rust-blog, rust-docs, tweede-golf]
 ---
 
@@ -9,14 +9,14 @@ sources: [anssi-rust, corrode, rust-blog, rust-docs, tweede-golf]
 Commit `Cargo.lock`, build with `--locked`, and run `cargo deny check` on every pull request. In code, forbid `unsafe` unless a crate needs it, make overflow and panics explicit, and keep secrets out of `Debug`, logs, and panic messages:
 
 - **Pin the graph:** commit `Cargo.lock` in every repository, binaries and libraries alike, and pass `--locked` in CI and to `cargo install`.
-- **Check it on every pull request:** `cargo deny check`, which reads the same RustSec database as `cargo-audit` and adds bans, sources, and licences.
+- **Check it on every pull request:** `cargo deny check`, which reads the same RustSec database as `cargo-audit` and adds bans, sources, and licences. A failed bans, sources, or licences check fails the pull request. Whether a new advisory does is open.
 - **Keep the graph small:** treat each new dependency, and each new build script or proc macro, as code you run on every developer machine and CI runner.
 - **Publish with trusted publishing:** a library released from GitHub Actions or GitLab.com CI uses crates.io's OIDC tokens, not a stored API token, and its owners turn on the setting that requires it.
 - **Forbid `unsafe` by default:** set `unsafe_code = "forbid"` in `[workspace.lints.rust]`, inherit it with `[lints] workspace = true` in each member, and leave it out only in a crate that justifies `unsafe`.
 - **Make failure explicit on untrusted input:** `checked_*` arithmetic, `get` over indexing, and no `unwrap` outside tests and invariants, with the restriction lints that enforce them turned on in security-critical crates.
 - **Keep secrets out of output:** a hand-written `Debug`, no secret in a panic message, and no reliance on `Drop` alone to erase one.
 
-Every tool and setting here works on stable Rust 1.99.1, and the editor probed the Cargo and Clippy settings on it on 2026-10-20 and 2026-11-12. `cargo-vet` is the one recommendation that depends on the project: it suits software that must record a review of each dependency, as ANSSI's rules require, and costs a small project more than it returns. Two parts are unsupported until `resolve-research` settles them, because they rest on the cargo-deny book, a reference: the `deny.toml` values, and running `cargo-deny` without `cargo-audit`. Whether a new advisory fails the pull request is open too, because `ci.md` proposes it shouldn't. The opening list leaves all three out.
+Every tool and setting here works on stable Rust 1.99.1, and the editor probed the Cargo and Clippy settings on it on 2026-10-20 and 2026-11-12. `cargo-vet` is the one recommendation that depends on the project: it suits software that must record a review of each dependency, as ANSSI's rules require, and costs a small project more than it returns. Two parts are unsupported until `resolve-research` settles them, because they rest on the cargo-deny book, a reference: the `deny.toml` values, and running `cargo-deny` without `cargo-audit`. Whether a new advisory fails the pull request is open too, because `ci.md` proposes it shouldn't. The opening list leaves the first two out and says the third is open.
 
 **No opinion file covers this.** `opinions/rust.md` covers the safe-Rust pitfalls that overlap (checked arithmetic, `as` casts, indexing, `Debug` on secrets), and nothing covers the supply chain. This is the `security.md` topic in [PLAN.md: Phase 6](../PLAN.md#phase-6-first-opinions-and-templates).
 
@@ -28,7 +28,7 @@ On 2026-08-20, a compromised maintainer account published `arrayref` 0.3.10, `in
 
 Look-alike crates are routine. The Rust Blog reported `faster_log` and `async_println` (2025-09-24), `evm-units` and `uniswap-utils` (2025-12-03), and `finch-rust` and `sha-rust` (2025-12-05). On 2026-02-13 the crates.io team stopped posting each one: "We will always publish a RustSec advisory when a crate is removed for containing malware", and a blog post only when a crate saw real use ([Rust Blog: An update to the malicious crate notification policy](https://blog.rust-lang.org/2026/02/13/crates.io-malicious-crate-update)). So the RustSec database, which `cargo-deny` reads, is now the one channel that reports every malicious crate.
 
-Cargo itself had three advisories in 2026: CVE-2026-33056 (fixed in 1.94.1), and CVE-2026-5222 and CVE-2026-5223 (both fixed in 1.96.0). crates.io blocked uploads exploiting the first and found none published. The second affects only third-party sparse registries that host several registries under one domain, and crates.io forbids the symlinks the third needs ([Rust Blog: Security advisory for Cargo](https://blog.rust-lang.org/2026/03/21/cve-2026-33056), 2026-03-21, [Security Advisory for Cargo (CVE-2026-5222)](https://blog.rust-lang.org/2026/05/25/cve-2026-5222/), 2026-05-25, and [Security Advisory for Cargo (CVE-2026-5223)](https://blog.rust-lang.org/2026/05/25/cve-2026-5223/), 2026-05-25). All three are a reason to stay on the latest stable toolchain. `rust.md` names the release to write against, "Write every crate on edition 2024 with Rust 1.99", but has no rule to move to each new stable release, so the security opinion would have to state it.
+Cargo itself had three advisories in 2026: CVE-2026-33056 (fixed in 1.94.1), and CVE-2026-5222 and CVE-2026-5223 (both fixed in 1.96.0). crates.io blocked uploads exploiting the first and found none published. The second affects only third-party sparse registries that host several registries under one domain, and crates.io forbids the symlinks the third needs ([Rust Blog: Security advisory for Cargo](https://blog.rust-lang.org/2026/03/21/cve-2026-33056), 2026-03-21, [Security Advisory for Cargo (CVE-2026-5222)](https://blog.rust-lang.org/2026/05/25/cve-2026-5222/), 2026-05-25, and [Security Advisory for Cargo (CVE-2026-5223)](https://blog.rust-lang.org/2026/05/25/cve-2026-5223/), 2026-05-25). All three are a reason to stay on the latest stable toolchain. `rust.md` names the release to write against, "Write every crate on edition 2024 with Rust 1.100", but has no rule to move to each new stable release, so the security opinion would have to state it.
 
 ### The lockfile and `--locked`
 
@@ -46,36 +46,38 @@ ANSSI disagrees on the tool, not the intent: "The `cargo-audit` tool MUST be use
 
 **Unsupported: `cargo-deny` without `cargo-audit`.** Every roster source that covers the subject names `cargo-audit`: ANSSI requires it, `corrode` recommends it beside `cargo-deny`, and `tweede-golf` recommended it before adding `cargo-deny`. None prefers `cargo-deny` over it, and only `corrode` ties either tool to CI. That one check can replace the other is the editor's reading of the cargo-deny book, a reference. So `resolve-research` decides between `cargo-deny` alone, on that reading, and both tools, as the roster says. A project that must comply with ANSSI's rules exactly runs `cargo audit` either way. `anssi-rust`'s roster notes say to check a rule against `rust-docs` before an opinion rests on it, because the guide calls itself unstable.
 
-Tool state, read from crates.io and GitHub on 2026-10-19 (references):
+Tool state, read from crates.io and GitHub on 2026-11-29 (references):
 
-| Tool              | Version | Released   | Use here                                                                                                                                    |
-| ----------------- | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cargo-deny`      | 0.20.2  | 2026-07-09 | The CI gate. `EmbarkStudios/cargo-deny-action` v2.1.1 (2026-07-13) runs it                                                                  |
-| `cargo-audit`     | 0.22.2  | 2026-06-05 | Proposed to lose to `cargo-deny`, which covers its advisories check: unsupported, as above. `cargo audit bin` still audits a shipped binary |
-| `cargo-vet`       | 0.10.2  | 2026-01-13 | For software that must record a review of each dependency. See below                                                                        |
-| `cargo-auditable` | 0.7.7   | 2026-10-02 | Embeds the dependency list in a binary, so `cargo audit bin` can check it after release                                                     |
-| `cargo-outdated`  | 0.19.0  | 2026-04-14 | Lost to Renovate or Dependabot, which open the update instead of reporting it                                                               |
-| `cargo-geiger`    | 0.14.0  | 2026-10-12 | Counts `unsafe` in the graph. `corrode` names it, but it gates nothing, so it belongs in `unsafe.md` if anywhere                            |
+| Tool              | Version | Released   | Use here                                                                                                                                         |
+| ----------------- | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cargo-deny`      | 0.22.2  | 2026-11-27 | The CI gate. `EmbarkStudios/cargo-deny-action` v2.1.5 (2026-11-27) runs it                                                                       |
+| `cargo-audit`     | 0.23.0  | 2026-11-10 | Proposed to lose to `cargo-deny`, which covers its advisories check: unsupported, as above. `cargo audit bin` still audits a shipped binary      |
+| `cargo-vet`       | 0.10.3  | 2026-10-22 | For software that must record a review of each dependency. See below                                                                             |
+| `cargo-auditable` | 0.7.8   | 2026-11-25 | Embeds the dependency list in a binary, so `cargo audit bin` can check it after release                                                          |
+| `cargo-outdated`  | 0.20.0  | 2026-11-23 | Lost to Renovate or Dependabot, which open the update instead of reporting it                                                                    |
+| `cargo-geiger`    | 0.14.0  | 2026-10-12 | Counts `unsafe` in the graph. `corrode` names it, but it gates nothing, so it belongs in `unsafe.md` if anywhere. The unsafe topic leaves it out |
 
-Advisory check, 2026-11-12: the RustSec Advisory Database has no advisory against `cargo-deny`, `cargo-audit`, `cargo-vet`, or `cargo-auditable` at any version ([RustSec Advisory Database](https://rustsec.org/)). The lookup covers each tool's own crate, not the crates it depends on.
+Advisory check, 2026-11-29: the RustSec Advisory Database has no advisory against `cargo-deny`, `cargo-audit`, `cargo-vet`, or `cargo-auditable` at any version ([RustSec Advisory Database](https://rustsec.org/)). The lookup covers each tool's own crate, not the crates it depends on.
 
 #### `deny.toml` settings
 
 **Unsupported.** No roster source gives a `deny.toml` value. Every setting in this section is the editor's reading of the cargo-deny book, a reference, so `resolve-research` needs a roster source or a house opinion before it promotes one.
 
-The defaults are lenient on the checks that matter for the supply chain. From the cargo-deny book ([advisories](https://embarkstudios.github.io/cargo-deny/checks/advisories/cfg.html), [bans](https://embarkstudios.github.io/cargo-deny/checks/bans/cfg.html), [sources](https://embarkstudios.github.io/cargo-deny/checks/sources/cfg.html), references, read 2026-10-19, and the advisories, bans, and licences pages again 2026-11-12):
+The defaults are lenient on the checks that matter for the supply chain. From the cargo-deny book ([advisories](https://embarkstudios.github.io/cargo-deny/checks/advisories/cfg.html), [bans](https://embarkstudios.github.io/cargo-deny/checks/bans/cfg.html), [sources](https://embarkstudios.github.io/cargo-deny/checks/sources/cfg.html), references, read 2026-10-19, the advisories, bans, and licences pages again 2026-11-12, and the advisories and bans pages again 2026-11-29, at 0.22.2):
 
-| Key                           | Default     | Proposed | Why                                                                                                               |
-| ----------------------------- | ----------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
-| `[advisories] unsound`        | `workspace` | `all`    | The default checks direct dependencies only, so an unsound advisory on a transitive crate passes                  |
-| `[advisories] unmaintained`   | `all`       | `all`    | Keep it. An unmaintained crate gets no fix for the next advisory                                                  |
-| `[advisories] yanked`         | `warn`      | `deny`   | A yanked version in the lockfile is a release its author withdrew                                                 |
-| `[bans] wildcards`            | `warn`      | `deny`   | A `*` requirement accepts any future release, including a malicious one                                           |
-| `[bans] allow-wildcard-paths` | unset       | `true`   | With `wildcards = "deny"`, exempts path and git dependencies in private crates, and dev-dependencies in any crate |
-| `[bans] multiple-versions`    | `warn`      | `warn`   | Duplicates cost build time and review effort, but denying them blocks too many routine updates                    |
-| `[sources] unknown-registry`  | `warn`      | `deny`   | Only crates.io, unless a registry is listed in `allow-registry`                                                   |
-| `[sources] unknown-git`       | `warn`      | `deny`   | A git dependency bypasses crates.io's checks. List each in `allow-git`                                            |
-| `[licenses] allow`            | none        | a list   | Licence policy, not security. It's here because `cargo deny check` runs it too                                    |
+| Key                           | Default     | Proposed | Why                                                                                                                              |
+| ----------------------------- | ----------- | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `[advisories] unsound`        | `workspace` | `all`    | The default checks direct dependencies only, so an unsound advisory on a transitive crate passes                                 |
+| `[advisories] unmaintained`   | `workspace` | `all`    | The default checks direct dependencies only since 0.22.0, and an unmaintained transitive crate gets no fix for the next advisory |
+| `[advisories] yanked`         | `warn`      | `deny`   | A yanked version in the lockfile is a release its author withdrew                                                                |
+| `[bans] wildcards`            | `warn`      | `deny`   | A `*` requirement accepts any future release, including a malicious one                                                          |
+| `[bans] allow-wildcard-paths` | unset       | `true`   | With `wildcards = "deny"`, exempts path and git dependencies in private crates, and path and git dev-dependencies in any crate   |
+| `[bans] multiple-versions`    | `warn`      | `warn`   | Duplicates cost build time and review effort, but denying them blocks too many routine updates                                   |
+| `[sources] unknown-registry`  | `warn`      | `deny`   | Only crates.io, unless a registry is listed in `allow-registry`                                                                  |
+| `[sources] unknown-git`       | `warn`      | `deny`   | A git dependency bypasses crates.io's checks. List each in `allow-git`                                                           |
+| `[licenses] allow`            | none        | a list   | Licence policy, not security. It's here because `cargo deny check` runs it too                                                   |
+
+Set `unmaintained` even on an older `cargo-deny`. Its default was `all` until 0.22.0 (2026-11-19) changed it "to default to `workspace` scope instead of `all`" ([cargo-deny: CHANGELOG](https://github.com/EmbarkStudios/cargo-deny/blob/main/CHANGELOG.md), a reference, read 2026-11-29), so a `deny.toml` without the key stops checking transitive crates when the tool updates.
 
 Leave out `version = 2` under `[advisories]` and `[licenses]`: the book says the field "is (at the time of this writing) no longer used". Vulnerability and notice advisories always fail the check, because the keys that set their level were removed.
 
@@ -144,6 +146,14 @@ The editor's probes on Clippy 1.99.1 (2026-10-20 and 2026-11-12) confirmed it. W
 
 Bound everything that input controls. `corrode`: "Set explicit limits on everything", and bound recursion depth or rewrite it iteratively (2026-07-23, above).
 
+### Leaking memory
+
+ANSSI allows no leak in secure code: "the `mem::forget` function of `std::mem` (`core::mem`) MUST NOT be used", and "the code MUST NOT leak memory or resource in particular via `Box::leak`" ([ANSSI: MEM-FORGET](https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-FORGET), [MEM-LEAK](https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-LEAK)). Its reason is security, not soundness: `mem::forget` "may result in not releasing critical resources, leading to deadlocks or not erasing sensitive data from the memory".
+
+`std` disagrees. Both are safe functions, because "Rust's safety guarantees do not include a guarantee that destructors will always run" ([`std::mem::forget`](https://doc.rust-lang.org/std/mem/fn.forget.html)), and `Box::leak` is documented for "memory that is meant to leak", data that lives as long as the program ([`Box::leak`](https://doc.rust-lang.org/std/boxed/struct.Box.html#method.leak)). So ANSSI forbids a use that `std` offers on purpose.
+
+The `mem_forget` lint in the table above enforces MEM-FORGET. Nothing enforces MEM-LEAK: Clippy 1.99.1 lists no lint for `Box::leak` (editor's probe with `cargo clippy -- -W help`, 2026-11-29). `resolve-research` decides whether the opinion takes MEM-LEAK as written for the crates the lint set targets, or keeps `Box::leak` for a value that lives as long as the program. The unsafe topic hands both rules here, because they aren't about soundness.
+
 ### Secrets
 
 - **`Debug` and logs:** write `Debug` by hand for a type that holds a secret (`rust.md`, from `corrode`). `corrode` adds: "avoid putting secrets or raw user data into panic messages in the first place", and sanitise in a panic hook (2026-07-23, above).
@@ -177,9 +187,10 @@ Kept apart from the roster findings above. None of it supported a claim.
 - **No opinion covers the topic.** Run `resolve-research` to create `opinions/security.md`, with a supply-chain section (lockfile, `cargo-deny`, fewer dependencies, `cargo-vet` split, trusted publishing) and a secure-coding section (`unsafe_code = "forbid"`, the restriction-lint set for untrusted-input crates, secrets). List it under README.md's Scope and in the layout tree.
 - **`templates/deny.toml` is the main template work.** PLAN.md lists it among the phase 6 templates. It takes the settings in the `deny.toml` table once they're supported: they rest on the cargo-deny book alone, so `resolve-research` needs a roster source or a house opinion for them first. `corrode` and `tweede-golf` support running `cargo-deny`, so the first-line header can cite them. It can't cite `rust-docs`, which doesn't cover the cargo-deny book. The licence allow list needs a choice this topic doesn't make.
 - **`cargo-deny` without `cargo-audit` is unsupported.** Every roster source names `cargo-audit`, so `resolve-research` chooses between `cargo-deny` alone and both tools.
-- **`rust.md` has no rule to stay on the latest stable toolchain.** It names Rust 1.99, but not moving to each new release. The Cargo advisories are the reason for one, and the security opinion would have to state it.
+- **`rust.md` has no rule to stay on the latest stable toolchain.** It names Rust 1.100, but not moving to each new release. The Cargo advisories are the reason for one, and the security opinion would have to state it.
 - **`assert!` in an untrusted-input crate.** ANSSI's LANG-LIMIT-PANIC-SRC allows `assert!` only for a violated usage condition, and `rust.md` recommends it over `debug_assert!` for any production invariant. They differ for an internal invariant that isn't a usage condition. `resolve-research` either scopes ANSSI's restriction to the untrusted-input crates the lint set targets, or records the difference in both opinions.
 - **`templates/Cargo.toml` gains `[workspace.lints.rust] unsafe_code = "forbid"`,** if `resolve-research` agrees. Its header comment already tells each crate to inherit with `[lints] workspace = true`, and `unsafe.md` should say how a crate that needs `unsafe` lists its own lints instead. The unsafe topic proposes the opposite, a workspace `deny` with `#[expect(unsafe_code, reason = "…")]` on the module, so `resolve-research` settles one design for both opinions.
-- **Hand off to later topics:** running `cargo deny check` in CI, SHA-pinning `cargo-deny-action`, and `--locked` go to `ci.md`. The two topics disagree on advisories: this one runs `cargo deny check` on every pull request, which fails on any vulnerability advisory, and `ci.md` runs the advisories check with `continue-on-error`, so a new advisory can't fail an unrelated pull request. `resolve-research` settles one policy for both opinions, `templates/deny.toml`, and the CI workflow. Miri, `cargo-geiger`, and ANSSI's FFI rules go to `unsafe.md`. `panic = "abort"` goes to `error-handling.md`.
+- **Hand off to later topics:** running `cargo deny check` in CI, SHA-pinning `cargo-deny-action`, and `--locked` go to `ci.md`. The two topics disagree on advisories: run as one step, `cargo deny check` fails on any vulnerability advisory, and `ci.md` runs the advisories check with `continue-on-error`, so a new advisory can't fail an unrelated pull request. `resolve-research` settles one policy for both opinions, `templates/deny.toml`, and the CI workflow. Miri, `cargo-geiger`, and ANSSI's FFI rules go to `unsafe.md`. `panic = "abort"` goes to `error-handling.md`.
+- **ANSSI's leak rules disagree with `std`.** MEM-FORGET and MEM-LEAK forbid `mem::forget` and `Box::leak`, which `std` documents as safe, and `Box::leak` as meant for data that lives as long as the program. Only MEM-FORGET has a lint. `resolve-research` decides whether the opinion takes MEM-LEAK as written.
 - **The secure-coding scan needs a second pass** before the opinion's secure-coding section is final: fuzzing (`cargo-fuzz`), TLS and cryptography crate choice, and deserialization limits weren't scanned across the roster. Run `research-topic` again on those, or have `resolve-research` scan them.
 - **No `vet-source` candidate, and one roster note to correct.** ANSSI, `corrode`, `tweede-golf`, `rust-blog`, and `rust-docs` supported every claim that isn't marked unsupported. The marked ones are choices that rest on the cargo-deny book, a crate's own documentation that `rust-docs` doesn't cover. The book's defaults and the RustSec advisory's numbers are reference facts, so they need no roster source. `anssi-rust`'s note says the guide "names no Rust version or edition", but its environment chapter names Rust 2021, Rust 2024, and version 1.29, and recommends no edition. `vet-source` should reword the note.
