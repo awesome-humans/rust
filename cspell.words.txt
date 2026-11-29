@@ -110,6 +110,7 @@ rumdl
 rustflags
 Rustonomicon
 Ryhl
+SAFEWRAPPING
 samply
 sandboxed
 scannable
