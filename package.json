@@ -10,9 +10,9 @@
     "check": "npm run format:check && npm run lint && npm run spell"
   },
   "devDependencies": {
-    "cspell": "10.5.2",
+    "cspell": "10.7.0",
     "markdownlint-cli2": "0.24.2",
-    "prettier": "3.10.1"
+    "prettier": "3.10.2"
   },
   "overrides": {
     "katex": "0.19.1",
