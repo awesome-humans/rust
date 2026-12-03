@@ -31,6 +31,13 @@
       "description": "Everything under templates/ is CONTENT, not this repository's dependencies: the crate pins in templates/Cargo.toml, the toolchain in templates/rust-toolchain.toml, and the rust-version fields. They are maintained by the refresh-rust-versions skill, which resolves each pin against crates.io, checks the MSRV, reads release notes on a major bump, and updates the template's header comment. A bot bumping the version string alone would satisfy none of that while leaving the header wrong, and audit-freshness would stop being able to tell a reviewed pin from an unreviewed one.",
       "matchFileNames": ["templates/**"],
       "enabled": false
+    },
+    {
+      "description": "The workflows pin each tool to a release at least two weeks old when picked. minimumReleaseAge holds Renovate to that, and strict keeps a younger release from being offered at all.",
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": ["just", "lychee", "cargo-nextest"],
+      "minimumReleaseAge": "14 days",
+      "internalChecksFilter": "strict"
     }
   ],
   "customManagers": [
