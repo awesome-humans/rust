@@ -33,6 +33,37 @@
       "enabled": false
     }
   ],
+  "customManagers": [
+    {
+      "description": "just, which install-action installs from its tool input. Renovate tracks the action, not the tools it installs, so without this the pin never moves.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": ["\\bjust@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "just",
+      "packageNameTemplate": "casey/just",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "description": "lychee, which install-action installs from its tool input. Its release tags carry a lychee-v prefix.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": ["\\blychee@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "lychee",
+      "packageNameTemplate": "lycheeverse/lychee",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^lychee-v(?<version>.+)$"
+    },
+    {
+      "description": "cargo-nextest, which install-action installs from its tool input. Its release tags carry a cargo-nextest- prefix, beside the nextest-runner library's.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": ["\\bcargo-nextest@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "cargo-nextest",
+      "packageNameTemplate": "nextest-rs/nextest",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^cargo-nextest-(?<version>.+)$"
+    }
+  ],
   "vulnerabilityAlerts": {
     "enabled": true,
     "schedule": ["at any time"]
