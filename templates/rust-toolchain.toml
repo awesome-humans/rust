@@ -1,0 +1,8 @@
+# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-05 | sources: corrode, rust-blog
+# A stable release adds warn-by-default lints, so a floating `stable` fails a commit that
+# passed the day before. Pin the minor release, which takes point releases without an edit,
+# and move it on each stable release (opinions/project-structure.md).
+[toolchain]
+channel = "1.100"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

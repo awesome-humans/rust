@@ -1,0 +1,5 @@
+# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-05 | sources: matklad
+# `cargo xtask <task>` runs the workspace's automation crate from any directory. Create the
+# crate with `cargo new --bin xtask` at the root (opinions/project-structure.md).
+[alias]
+xtask = "run --package xtask --"
