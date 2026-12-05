@@ -593,7 +593,7 @@ fn research() -> String {
 
     // stage-research sits above the topic it saves, so the diagram is narrow enough for its
     // text to stay legible in a README.
-    const CENTER_Y: f64 = 182.0;
+    const CENTRE_Y: f64 = 182.0;
     const TOPIC_X: f64 = 20.0;
     const TOPIC_Y: f64 = 20.0;
     const TOPIC_WIDTH: f64 = 232.0;
@@ -620,19 +620,19 @@ fn research() -> String {
         TOPIC_X + TOPIC_WIDTH / 2.0,
         TOPIC_Y + 64.0,
         TOPIC_X + TOPIC_WIDTH / 2.0,
-        CENTER_Y - 34.0,
+        CENTRE_Y - 34.0,
         false,
     );
     s += &text(
         TOPIC_X + TOPIC_WIDTH / 2.0 + 12.0,
-        CENTER_Y - 60.0,
+        CENTRE_Y - 60.0,
         "PR merges",
         "ts",
         "start",
     );
     s += &node(
         TOPIC_X,
-        CENTER_Y - 32.0,
+        CENTRE_Y - 32.0,
         TOPIC_WIDTH,
         64.0,
         ("research/<topic>.md", "on record, unresolved"),
@@ -642,37 +642,37 @@ fn research() -> String {
     );
     s += &arrow(
         TOPIC_X + TOPIC_WIDTH,
-        CENTER_Y,
+        CENTRE_Y,
         RESOLVE_X - RESOLVE_HALF - 2.0,
-        CENTER_Y,
+        CENTRE_Y,
         false,
     );
-    s += &diamond(RESOLVE_X, CENTER_Y, RESOLVE_HALF, "decision");
+    s += &diamond(RESOLVE_X, CENTRE_Y, RESOLVE_HALF, "decision");
     s += &text(
         RESOLVE_X,
-        CENTER_Y - RESOLVE_HALF - 14.0,
+        CENTRE_Y - RESOLVE_HALF - 14.0,
         "resolve-research",
         "tm",
         "middle",
     );
-    s += &text(RESOLVE_X, CENTER_Y + 4.0, "own PR", "ts", "middle");
+    s += &text(RESOLVE_X, CENTRE_Y + 4.0, "own PR", "ts", "middle");
     let _ = write!(
         s,
         "<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" class=\"edge\"/>",
         n(RESOLVE_X + RESOLVE_HALF),
-        n(CENTER_Y),
+        n(CENTRE_Y),
         n(SPINE_X),
-        n(CENTER_Y)
+        n(CENTRE_Y)
     );
 
-    let mut y0 = CENTER_Y - OUT_HEIGHT - 16.0 - OUT_HEIGHT / 2.0;
+    let mut y0 = CENTRE_Y - OUT_HEIGHT - 16.0 - OUT_HEIGHT / 2.0;
     for (i, outcome) in OUTCOMES.iter().enumerate() {
         let cy = y0 + OUT_HEIGHT / 2.0;
         s += &path_arrow(
             &format!(
                 "M{} {}V{}H{}",
                 n(SPINE_X),
-                n(CENTER_Y),
+                n(CENTRE_Y),
                 n(cy),
                 n(OUT_X - 2.0)
             ),
@@ -690,7 +690,7 @@ fn research() -> String {
     }
 
     // The remainder waits for vet-source, then goes round again.
-    let partial_bottom = CENTER_Y + OUT_HEIGHT + 16.0 + OUT_HEIGHT / 2.0;
+    let partial_bottom = CENTRE_Y + OUT_HEIGHT + 16.0 + OUT_HEIGHT / 2.0;
     s += &path_arrow(
         &format!(
             "M{} {}V{}H{}V{}",
@@ -698,7 +698,7 @@ fn research() -> String {
             n(partial_bottom),
             n(LOOP_Y),
             n(RESOLVE_X),
-            n(CENTER_Y + RESOLVE_HALF + 2.0)
+            n(CENTRE_Y + RESOLVE_HALF + 2.0)
         ),
         true,
     );

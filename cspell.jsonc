@@ -4,9 +4,10 @@
   // read this file too, so the editor and CI flag the same words.
   "version": "0.2",
 
-  // British spelling, per AGENTS.md: Writing style. en-US would flag every
-  // "behaviour"; the flagWords below catch the American forms en-GB misses.
-  "language": "en-GB",
+  // Australian spelling, per AGENTS.md: Writing style. en-US would flag every
+  // "behaviour"; the flagWords below catch the American forms en-AU misses.
+  "import": ["@cspell/dict-en-au/cspell-ext.json"],
+  "language": "en-AU",
   "dictionaries": ["rust", "softwareTerms", "npm", "bash", "repository-words"],
 
   // Names, identifiers, and terms the dictionaries lack. addWords lets the
@@ -18,6 +19,13 @@
       "addWords": true,
     },
   ],
+
+  // The language's or a crate's spelling for its own concept, per AGENTS.md:
+  // Writing style. en-AU rejects these, and cspell.words.txt takes no American
+  // spelling.
+  // cspell:disable
+  "words": ["initialization", "sanitizers", "uninitialized"],
+  // cspell:enable
 
   "useGitignore": true,
   // .claude/skills is a local symlink to skills/ (see .markdownlint-cli2.jsonc).
@@ -48,7 +56,7 @@
         "/\"[^\"\\n]*\"/g",
       ],
       // The dictionaries cspell enables by default accept these, because API
-      // and crate names use them (Color, analyze), so en-GB alone lets them
+      // and crate names use them (Color, analyze), so en-AU alone lets them
       // through in prose. Code files aren't covered: an identifier keeps the
       // crate's spelling.
       // cspell:disable
