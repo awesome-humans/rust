@@ -82,7 +82,7 @@ jobs:
 
           mv "$snapshot" .github/state/rust-releases.json
 
-      - name: Summarize changes
+      - name: Summarise changes
         id: diff
         run: |
           set -euo pipefail
