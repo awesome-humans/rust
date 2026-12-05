@@ -52,7 +52,7 @@ A virtual manifest has no package, so three kinds of setting live only at the ro
 **Put `edition`, `rust-version`, `license`, `repository`, and `publish` in `[workspace.package]`, and inherit each with `<key>.workspace = true`** ([The Cargo Book: Workspaces](https://doc.rust-lang.org/cargo/reference/workspaces.html#the-package-table)).
 
 - **Leave `name`, `description`, and `version` to the member,** because they differ for each crate.
-- **Set `publish = false` at the root, and override it with `publish = true` only in a crate under `libs/`.** Cargo then refuses to publish every other crate: "`package.publish` must be set to `true` or a non-empty list" ([The Cargo Book: The manifest format](https://doc.rust-lang.org/cargo/reference/manifest.html#the-publish-field)).
+- **Set `publish = false` at the root, and in a crate under `libs/` only, replace `publish.workspace = true` with `publish = true`.** Cargo then refuses to publish every other crate: "`package.publish` must be set to `true` or a non-empty list" ([The Cargo Book: The manifest format](https://doc.rust-lang.org/cargo/reference/manifest.html#the-publish-field)).
 - **Give a crate you don't publish `version = "0.0.0"`,** so its manifest says so too ([Alex Kladov: Large Rust Workspaces](https://matklad.github.io/2021/08/22/large-rust-workspaces.html)).
 
 #### `[workspace.dependencies]`
@@ -62,13 +62,14 @@ A virtual manifest has no package, so three kinds of setting live only at the ro
 - **Declare only the version, with no features,** and let each member ask for the features it uses. Feature unification builds the union of every member's features into one copy, so a feature in the workspace entry turns on everywhere ([The Cargo Book: Feature unification](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification)).
 - **Turn default features off in the member that needs them off.** In an edition 2024 member, since Cargo 1.99, `default-features = false` overrides the workspace entry. In an earlier edition, Cargo ignores it unless the workspace entry sets it too.
   <!-- Verified: a member with `foo = { workspace = true, default-features = false }` built `foo` without its default feature on edition 2024, and with it on edition 2021, on Cargo 1.100.0 (2026-12-05) -->
-- **Put path dependencies between members in `[workspace.dependencies]` too.** Members then name each other the way they name an external crate.
+- **Put path dependencies between members in `[workspace.dependencies]` too.** Members then name each other the way they name an external crate. Give a crate under `libs/` a `version` beside its `path`, as in `foo = { path = "libs/foo", version = "0.3" }`. Cargo refuses to publish a crate that depends on it otherwise: "all dependencies must have a version requirement specified when publishing".
+  <!-- Verified: the error, from `cargo publish --dry-run` for a libs/ crate with a path-only dependency on another, on Cargo 1.99.1 (2026-12-05) -->
 
 ```toml
 # Root Cargo.toml
 [workspace.dependencies]
 foo = { path = "crates/foo" }
-serde = "1.0.229"
+serde = "1"
 
 # crates/bar/Cargo.toml
 [dependencies]
@@ -106,7 +107,7 @@ Only `cargo +<toolchain>`, `RUSTUP_TOOLCHAIN`, and a directory override outrank 
 - **Pin the minor release, `1.100`, not a patch such as `1.100.0`.** rustup resolves it to the newest point release, and a point release holds fixes only, as 1.99.1 did ([Rust Blog: Announcing Rust 1.99.1](https://blog.rust-lang.org/2026/10/15/Rust-1.99.1/)).
 - **Move the pin on every stable release,** in the change that fixes what the new lints report. The pin controls when a release arrives. It isn't a reason to fall behind: `corrode` says to "stick to the stable release of Rust if at all possible" and to update regularly ([Matthias Endler: Long-term Rust Project Maintenance](https://corrode.dev/blog/long-term-rust-maintenance/)).
 
-**Set `rust-version` in `[workspace.package]`, and inherit it in every member.** Cargo refuses to build a package on an older toolchain, `cargo add` picks the newest dependency version that supports it, and resolver 3 prefers dependency versions that do. Clippy reads it as its `msrv`, so it never suggests a newer API ([The Cargo Book: Rust version](https://doc.rust-lang.org/cargo/reference/rust-version.html), [Resolver: Rust version](https://doc.rust-lang.org/cargo/reference/resolver.html#rust-version), [Clippy Documentation: Lint configuration](https://doc.rust-lang.org/clippy/lint_configuration.html#msrv)).
+**Set `rust-version` in `[workspace.package]`, and inherit it in every member except a crate under `libs/`, which sets its own from the library policy below.** Cargo refuses to build a package on an older toolchain, `cargo add` picks the newest dependency version that supports it, and resolver 3 prefers dependency versions that do. Clippy reads it as its `msrv`, so it never suggests a newer API ([The Cargo Book: Rust version](https://doc.rust-lang.org/cargo/reference/rust-version.html), [Resolver: Rust version](https://doc.rust-lang.org/cargo/reference/resolver.html#rust-version), [Clippy Documentation: Lint configuration](https://doc.rust-lang.org/clippy/lint_configuration.html#msrv)).
 
 The value depends on what the workspace ships:
 
@@ -143,7 +144,7 @@ A task runner in front of `cargo xtask`, such as `just` or `cargo-make`, adds a 
 
 ## Coming next
 
-These are unstable on nightly as of 2026-10-19, so don't use them yet:
+These are unstable on nightly as of 2026-12-05, so don't use them yet:
 
 - Per-package feature unification (`-Zfeature-unification`, [rust-lang/cargo#14774](https://github.com/rust-lang/cargo/issues/14774)), which would replace a workspace-hack crate.
 - Public and private dependencies (`-Zpublic-dependency`, [rust-lang/rust#44663](https://github.com/rust-lang/rust/issues/44663)).

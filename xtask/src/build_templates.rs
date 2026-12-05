@@ -1,12 +1,12 @@
 //! Builds the files under `templates/` the way a consumer who copied them would. The templates
-//! are a workspace with no members, so `cargo` run in `templates/` stops before it reads a
-//! lint or a rustfmt setting, and a template that the toolchain rejects stays unnoticed until
-//! someone copies it.
+//! are a workspace whose `crates/*` glob matches nothing, so `cargo` run in `templates/` stops
+//! before it reads a lint or a rustfmt setting, and a template that the toolchain rejects stays
+//! unnoticed until someone copies it.
 //!
 //! This writes the templates into `<out>/<profile>/`, once for the default copy (every house
 //! region removed, as `none`) and once for each house profile's, so a template is also built
-//! without its regions. In each copy it adds one member with `cargo new --lib`, which joins
-//! the workspace and inherits its edition and lints, and then runs the pipeline the opinions
+//! without its regions. In each copy it adds one member with `cargo new --lib`, which the
+//! glob picks up and which inherits the edition and lints, and then runs the pipeline the opinions
 //! prescribe: build, test, Clippy with warnings denied, and the rustfmt check. A warning from
 //! rustfmt fails the check too, because rustfmt exits 0 after ignoring a setting.
 //!

@@ -4,7 +4,7 @@
 # `[lints] workspace = true` (opinions/project-structure.md, opinions/rust.md).
 # For a single crate, put these settings in its own Cargo.toml instead: drop `[workspace]` and
 # `[workspace.dependencies]`, move the `[workspace.package]` keys to `[package]`, and rename
-# `[workspace.lints.clippy]` to `[lints.clippy]`.
+# `[workspace.lints.clippy]` to `[lints.clippy]`. Drop `publish = false` from a crate you publish.
 [workspace]
 # Every crate sits one level deep under crates/, in a directory named after it. Cargo can't
 # load the workspace until the first one exists. Add "xtask" for the automation crate, which
@@ -19,16 +19,17 @@ edition = "2024"
 # Set both before the first crate inherits them.
 # license = "<SPDX expression>"
 # repository = "<URL>"
-# Cargo refuses to publish a crate that inherits this. Set `publish = true` only in a crate
-# under libs/.
+# Cargo refuses to publish a crate that inherits this. Only in a crate under libs/, replace
+# `publish.workspace = true` with `publish = true`.
 publish = false
-# An application uses the release rust-toolchain.toml pins. A published library uses the
-# oldest release its written support policy keeps.
+# An application uses the release rust-toolchain.toml pins. A crate under libs/ sets its own,
+# the oldest release its written support policy keeps, instead of inheriting this.
 rust-version = "1.100"
 
 # Declare each dependency's version once here, with no features, and inherit it in a member
 # with `<name>.workspace = true`. Each member asks for the features it uses. Members name each
-# other here too, as `<name> = { path = "crates/<name>" }`.
+# other here too, as `<name> = { path = "crates/<name>" }`. A crate under libs/ also needs a
+# `version`, or Cargo refuses to publish the crates that depend on it.
 [workspace.dependencies]
 
 [workspace.lints.clippy]
