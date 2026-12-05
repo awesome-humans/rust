@@ -39,6 +39,7 @@ To read the opinions and templates, browse them at [awesome-humans.net](https://
 
 [`opinions/`](opinions) holds one file per topic:
 
+- **[Project structure](opinions/project-structure.md):** workspace layout, the shared manifest tables, the toolchain pin and `rust-version`, `xtask`, and `Cargo.lock`
 - **[Rust](opinions/rust.md):** edition 2024, the stable features that replace older idioms, the lints that enforce them, and panics
 
 ## Freshness policy
@@ -83,11 +84,14 @@ In this repository, each house opinion is a marked block beside the sourced text
 ├── agents/                   ← on-demand agent instructions that AGENTS.md indexes
 ├── assets/diagrams/          ← generated SVG diagrams: rerun the command, never edit by hand
 ├── opinions/                 ← the opinions, one topic per file, code examples as needed
+│   ├── project-structure.md
 │   └── rust.md
 ├── research/                 ← saved research topics (staging: promote or discard)
 ├── skills/                   ← agent skills: see Maintenance via skills
 ├── templates/                ← copy-paste-ready files that encode the opinions
+│   ├── .cargo/config.toml
 │   ├── Cargo.toml
+│   ├── rust-toolchain.toml
 │   └── rustfmt.toml
 ├── xtask/src/                ← this repository's own CI checks, one subcommand each
 │   ├── build_site.rs

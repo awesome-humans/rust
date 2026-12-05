@@ -305,11 +305,16 @@ CodeRabbit raised one finding, that the dates should read 2026-10-18, which was 
 
 **Progress (2026-11-14):** rust#107 ran `refresh-rust-versions` for Rust 1.100.0, the first run of the skill here. It moves the root pins, `opinions/rust.md`, and both templates to `rust-1.100`, and adds Cargo's own lints to the opinion, as `research/project-structure.md` asked. The never-type note is gone from the opinion's Coming next section, as the 2026-10-19 progress note expected. The research topics still target `rust-1.99`, inside the two-release lag that `audit-freshness` allows.
 
+**Progress (2026-12-05):** `resolve-research` promoted `research/project-structure.md` into `opinions/project-structure.md`, with `templates/rust-toolchain.toml` and `templates/.cargo/config.toml`, and the layout, shared fields, and `[workspace.dependencies]` in `templates/Cargo.toml`. It settles two things this plan left open:
+
+- **The templates pin the toolchain's minor release,** `channel = "1.100"`, as the root does. That's the decision Phase 4 deferred for `refresh-rust-versions`.
+- **No `justfile` template.** The maintainer decided on 2026-12-05 to drop it, because no roster source covers `just`. The opinion recommends `cargo xtask` alone. This repository still runs its own checks through a `justfile`, which is plumbing, not an opinion. A house opinion can still arrive through the Inbox.
+
 Templates, each with a first-line header comment:
 
 - `Cargo.toml`, a workspace root with `[workspace.lints]` and `[profile.release]`
 - `rust-toolchain.toml`, `rustfmt.toml`, `clippy.toml`, `deny.toml`, and `.cargo/config.toml`
-- `justfile` and `.editorconfig`
+- `.editorconfig`
 - `projects/`, holding an example library crate, a binary crate, and an integration test
 
 `just verify` builds the template workspace with `cargo check` and `cargo clippy`, so every template compiles against the declared targets. This is the Rust equivalent of the .NET repository's smoke test of the example projects.
