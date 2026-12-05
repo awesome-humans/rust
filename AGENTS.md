@@ -58,7 +58,7 @@ Read the matching file before you start the task. Each one is canonical for its 
 Follow [awesome-humans/website: Writing style](https://github.com/awesome-humans/website/blob/main/pages/conventions/writing-style.md), the shared rules for all prose in every awesome-humans repository, and read it before you write. It covers opinions, research topics, skills, template comments, root documents such as this one, commit messages, pull request titles and descriptions, and the comments an agent posts on issues and pull requests. This repository adds two rules, and [agents/writing-opinions.md](agents/writing-opinions.md) adds more for opinions only:
 
 - **Write for a working Rust developer.** Assume they know ownership, borrowing, traits, and Cargo. Don't explain what a lifetime or a `Result` is.
-- **Use the language's or the crate's spelling for its own concept.** serde's `Serialize` gives _serialize_ and _serialization_, and `MaybeUninit` gives _uninitialized_ memory. A word that only shares a stem with an API keeps its British spelling: "colour in terminal output", even though `anstyle` has a `Color` type.
+- **Use the language's or the crate's spelling for its own concept.** serde's `Serialize` gives _serialize_ and _serialization_, and `MaybeUninit` gives _uninitialized_ memory. A word that only shares a stem with an API keeps its Australian spelling: "colour in terminal output", even though `anstyle` has a `Color` type.
 
 The shared page's exception for pre-release features covers the "Coming next" note about a nightly-only feature that [Maintaining this repository](#maintaining-this-repository) allows.
 
