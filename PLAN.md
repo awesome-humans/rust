@@ -315,6 +315,11 @@ CodeRabbit raised one finding, that the dates should read 2026-10-18, which was 
 - **`corrode` replaces `luca-palmieri` in the expected sources.** `luca-palmieri` is watch-listed and can't be cited, and `sunshowers` can't support adopting nextest alone.
 - **Three parts stay in `research/testing.md`:** which snapshot crate, `doctest = false` on an internal crate, and the CI profile's `slow-timeout` and JUnit settings. Each is a choice with no roster source behind it yet, and the file says what each one is waiting for.
 
+**Progress (2026-12-06, `error-handling`):** `resolve-research` promoted `research/error-handling.md` into `opinions/error-handling.md`, with two documentation lints in `templates/Cargo.toml`, and deleted the topic. Two things differ from the topic:
+
+- **`thiserror` is conditional.** `burntsushi` is the only roster source on adopting it, and says to skip it in a crate with no other proc-macro dependency. The topic made that the exception to a `thiserror` default, which rested on the crate's own README. The opinion gives `burntsushi`'s rule as written.
+- **No crate pins in the template.** `[workspace.dependencies]` in `templates/Cargo.toml` stays empty, so the opinion names `thiserror` 2.0.21 and `anyhow` 1.0.105, and `refresh-rust-versions` has no pin to maintain.
+
 Templates, each with a first-line header comment:
 
 - `Cargo.toml`, a workspace root with `[workspace.lints]` and `[profile.release]`
