@@ -39,4 +39,7 @@ rust-version = "1.100"
 # Suppress with #[expect(..., reason = "...")], which reports itself once the lint stops firing.
 allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
+# A test says why it's ignored, and which panic it expects (opinions/testing.md).
+ignore_without_reason = "warn"
 manual_let_else = "warn"
+should_panic_without_expect = "warn"

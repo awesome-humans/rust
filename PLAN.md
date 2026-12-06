@@ -310,6 +310,11 @@ CodeRabbit raised one finding, that the dates should read 2026-10-18, which was 
 - **The templates pin the toolchain's minor release,** `channel = "1.100"`, as the root does. That's the decision Phase 4 deferred for `refresh-rust-versions`.
 - **No `justfile` template.** The maintainer decided on 2026-12-05 to drop it, because no roster source covers `just`. The opinion recommends `cargo xtask` alone. This repository still runs its own checks through a `justfile`, which is plumbing, not an opinion. A house opinion can still arrive through the Inbox.
 
+**Progress (2026-12-05, `testing`):** `resolve-research` promoted `research/testing.md` into `opinions/testing.md`, with `templates/.config/nextest.toml` and two test lints in `templates/Cargo.toml`. The promotion is partial:
+
+- **`corrode` replaces `luca-palmieri` in the expected sources.** `luca-palmieri` is watch-listed and can't be cited, and `sunshowers` can't support adopting nextest alone.
+- **Three parts stay in `research/testing.md`:** which snapshot crate, `doctest = false` on an internal crate, and the CI profile's `slow-timeout` and JUnit settings. Each is a choice with no roster source behind it yet, and the file says what each one is waiting for.
+
 Templates, each with a first-line header comment:
 
 - `Cargo.toml`, a workspace root with `[workspace.lints]` and `[profile.release]`
