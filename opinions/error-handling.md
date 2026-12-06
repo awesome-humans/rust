@@ -26,7 +26,7 @@ Choose an error's type by how its caller uses it: a concrete type where the call
 
 ### Library errors
 
-**Make a library's public error an opaque struct that boxes a private enum, and give it a `kind()` method that returns a `#[non_exhaustive]` fieldless enum.** This is the design of `std::io::Error`. Its internal enum "is a well-hidden implementation detail", while "publicly exposing `ErrorKind` is much less scary. A `#[non_exhaustive]` `Copy` fieldless enum's design space is a point — there are no plausible alternatives or compatibility hazards" ([Alex Kladov: Study of std::io::Error](https://matklad.github.io/2020/10/15/study-of-std-io-error.html)).
+**Make a library's public error an opaque struct that boxes a private enum, and give it a `kind()` method that returns a `#[non_exhaustive]` fieldless enum.** This is the design of `std::io::Error`. Its internal enum "is a well-hidden implementation detail", while "publicly exposing `ErrorKind` is much less scary": for a `#[non_exhaustive]` `Copy` fieldless enum, "there are no plausible alternatives or compatibility hazards" ([Alex Kladov: Study of std::io::Error](https://matklad.github.io/2020/10/15/study-of-std-io-error.html)).
 
 ```rust
 use std::{fs, io, num::ParseIntError, path::Path};
