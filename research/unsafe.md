@@ -177,7 +177,7 @@ cargo miri setup
 cargo miri test
 ```
 
-This topic owns the Miri job, as the `ci.md` and `testing.md` topics both say. The README's example checks out the repository with `actions/checkout@v4`, a tag. Write the job under the workflow rules that `ci.md` settles instead: how to pin an action, the token's permissions, and caching.
+This topic owns the Miri job, as the `ci.md` topic says. The README's example checks out the repository with `actions/checkout@v4`, a tag. Write the job under the workflow rules that `ci.md` settles instead: how to pin an action, the token's permissions, and caching.
 
 - **Add `MIRIFLAGS="-Zmiri-many-seeds=0..16"`** for concurrent code, to explore more thread interleavings and allocation addresses. `ralf-jung` says the flag makes Miri "randomly explore multiple possible executions" (2025-12-22, above). The range is unsupported: `0..16` is the README's example, the default is `0..64`, and the editor chose the smaller range for speed.
 - **A pass isn't a proof of soundness.** Miri checks the executions the tests reach, and "there might always be more executions that Miri did not find yet" (`ralf-jung`, 2025-12-22, above). The README agrees: "Miri fundamentally cannot ensure that your code is sound." When Miri finds undefined behaviour, check which code caused it. A test that breaks an `unsafe fn`'s documented precondition is itself at fault. The API is unsound only if safe code can trigger the undefined behaviour, as [What `unsafe` promises](#what-unsafe-promises) defines. When Miri finds none, you might need more inputs.
