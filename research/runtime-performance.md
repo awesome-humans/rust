@@ -60,7 +60,7 @@ The editor's probe on 1.99.1, on 2026-11-12, confirms what Cargo passes: `releas
 | `lto = "fat"`               | "can improve runtime speed by 10-20% or more", and shrinks the binary; `"thin"` is cheaper | Compile time; occasionally slower than `"thin"`   | `nnethercote`: [Build Configuration](https://nnethercote.github.io/perf-book/build-configuration.html)                                                          |
 | `panic = "abort"`           | "might … increase runtime speed slightly"                                                  | No unwinding: `catch_unwind` stops working        | `nnethercote`, same chapter; tests and benchmarks ignore the key ([Cargo Book](https://doc.rust-lang.org/cargo/reference/profiles.html#panic))                  |
 | `-C target-cpu=native`      | Uses every instruction the build machine has                                               | The binary might not run on another CPU           | `nnethercote`, same chapter                                                                                                                                     |
-| Profile-guided optimization | "can improve runtime speed by 10% or more"                                                 | A training run per build; not for `cargo install` | `nnethercote`, same chapter; steps in [The rustc book: PGO](https://doc.rust-lang.org/rustc/profile-guided-optimization.html)                                   |
+| Profile-guided optimisation | "can improve runtime speed by 10% or more"                                                 | A training run per build; not for `cargo install` | `nnethercote`, same chapter; steps in [The rustc book: PGO](https://doc.rust-lang.org/rustc/profile-guided-optimization.html)                                   |
 
 `corrode` gives the same pair, `lto = true` (the same as `"fat"`) and `codegen-units = 1`, and shows setting them only in CI through `CARGO_PROFILE_RELEASE_LTO` and `CARGO_PROFILE_RELEASE_CODEGEN_UNITS` ([Matthias Endler: Tips for Faster Rust CI Builds](https://corrode.dev/blog/tips-for-faster-ci-builds/), 2025-01-28, updated 2025-08-16). That's the same trade-off applied in CI, and it belongs in `ci.md`.
 
@@ -186,7 +186,7 @@ The two programs pass `CARGO_BUILD_WARNINGS=deny cargo check`, `CARGO_BUILD_WARN
 | `f32::algebraic_add` and the other algebraic ops | 1.98    | Strict left-to-right float sums that block vectorization | [Announcing Rust 1.98.0](https://blog.rust-lang.org/2026/08/20/Rust-1.98.0/) |
 | Integer `format_into` with `NumBuffer`           | 1.98    | The `itoa` crate                                         | [Announcing Rust 1.98.0](https://blog.rust-lang.org/2026/08/20/Rust-1.98.0/) |
 
-The 1.98 announcement says the algebraic methods are non-deterministic, because the compiler might choose different optimizations, and that `format_into` "performs similarly to `itoa`".
+The 1.98 announcement says the algebraic methods are non-deterministic, because the compiler might choose different optimisations, and that `format_into` "performs similarly to `itoa`".
 
 ## Async
 
