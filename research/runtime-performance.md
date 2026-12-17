@@ -26,7 +26,7 @@ Measure first, then tune what the measurements show is slow, and keep the build 
 
 Everything here is stable in Rust 1.99.1 (released 2026-10-15), the release this topic targets. Rust 1.100.0 followed on 2026-11-12 ([Rust Blog: Announcing Rust 1.100.0](https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/), read 2026-11-14). Items that aren't on stable yet are in [Coming next](#coming-next), as of 2026-11-12.
 
-**No opinion file covers this.** The one overlap is in [project-structure.md: Workspace layout](../opinions/project-structure.md#workspace-layout), which already says that Cargo ignores `[profile.*]` in a member's manifest. The new opinion links that rule instead of restating it. This topic is the `runtime-performance.md` row of [PLAN.md: Phase 6](../PLAN.md#phase-6-first-opinions-and-templates), whose expected source, `perf-book`, is admitted as `nnethercote`. Compile times and linkers are out of scope: they belong with `project-structure.md` and `ci.md`.
+**No opinion file covers this.** Two of its rules are already in other opinions, so the new opinion links them instead of restating them: [project-structure.md: Workspace layout](../opinions/project-structure.md#workspace-layout) says that Cargo ignores `[profile.*]` in a member's manifest, and [rust.md: Features that replace an older idiom](../opinions/rust.md#features-that-replace-an-older-idiom) has integer `format_into` instead of the `itoa` crate. This topic is the `runtime-performance.md` row of [PLAN.md: Phase 6](../PLAN.md#phase-6-first-opinions-and-templates), whose expected source, `perf-book`, is admitted as `nnethercote`. Compile times and linkers are out of scope: they belong with `project-structure.md` and `ci.md`.
 
 ## Measure first
 
