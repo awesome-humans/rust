@@ -151,15 +151,16 @@ The compiler now catches some of these mistakes itself. `dangerous_implicit_auto
 
 `anssi-rust` has the roster's only FFI rules, in [ANSSI: Foreign Function Interface](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html). Its roster note scopes it as citable for `security.md`, and asks for a `rust-docs` cross-check before an opinion rests on a rule. This topic cross-checks only LANG-UNSAFE-ENCP, so these rules, LANG-UNSAFE's cases, and its crate-root `forbid` need that check, or a ruling that the scope covers `unsafe.md`, before `resolve-research` promotes them. The ones an opinion can apply mechanically:
 
-| Rule                                 | Says                                                                              |
-| ------------------------------------ | --------------------------------------------------------------------------------- |
-| FFI-SAFEWRAPPING (recommendation)    | Wrap the foreign library in a safe API                                            |
-| FFI-AUTOMATE (recommendation)        | Generate bindings with a tool such as `bindgen` or `cbindgen`                     |
-| FFI-CTYPE and FFI-PFTYPE             | Use only `#[repr(C)]` types and the `core::ffi::c_*` aliases                      |
-| FFI-CKNONROBUST and FFI-CK-PTR-VALID | Check foreign values and pointers before using them as Rust values                |
-| FFI-NOENUM                           | Don't accept a Rust `enum` from foreign code, whose discriminant could be invalid |
-| FFI-MEM-OWNER and FFI-MEM-NODROP     | Make ownership explicit, and pass no `Drop` type across the boundary              |
-| FFI-NOPANIC (recommendation)         | Don't let a panic cross the boundary                                              |
+| Rule                                 | Says                                                                                                                                                            |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FFI-SAFEWRAPPING (recommendation)    | Wrap the foreign library in a safe API                                                                                                                          |
+| FFI-AUTOMATE (recommendation)        | Generate bindings with a tool such as `bindgen` or `cbindgen`                                                                                                   |
+| FFI-CTYPE                            | Use only C-compatible types, such as primitive integers and floats, raw pointers, and `#[repr(C)]` structs, except for a type that's opaque to the foreign side |
+| FFI-PFTYPE                           | For a platform-dependent C type such as `int` or `long`, use a portable alias such as `core::ffi::c_int`, unless the binding is generated for each platform     |
+| FFI-CKNONROBUST and FFI-CK-PTR-VALID | Check foreign values and pointers before using them as Rust values                                                                                              |
+| FFI-NOENUM                           | Don't accept a Rust `enum` from foreign code, whose discriminant could be invalid                                                                               |
+| FFI-MEM-OWNER and FFI-MEM-NODROP     | Make ownership explicit, and pass no `Drop` type across the boundary                                                                                            |
+| FFI-NOPANIC (recommendation)         | Don't let a panic cross the boundary                                                                                                                            |
 
 Since 1.81, a panic that unwinds out of an `extern "C"` function aborts the process instead of being undefined behaviour ([Rust Release Notes: Version 1.81.0](https://doc.rust-lang.org/releases.html#version-1810-2024-09-05)). FFI-NOPANIC still applies, because an abort is rarely what the caller wants. `tweede-golf`'s bzip2 port shows the gain from safe types: c2rust output is "full of unsafe", and changing a pointer argument to a slice removed every `unsafe` from one function ([Tweede golf: Translating bzip2 with c2rust](https://tweedegolf.nl/en/blog/151/translating-bzip2-with-c2rust/), 2025-03-11).
 
