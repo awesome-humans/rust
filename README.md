@@ -41,6 +41,7 @@ To read the opinions and templates, browse them at [awesome-humans.net](https://
 
 - **[API design](opinions/api-design.md):** SemVer rules, Cargo features, `#[non_exhaustive]`, sealed traits, public signatures, and documentation lints
 - **[Async](opinions/async.md):** when to use async, Tokio, blocking, structured concurrency and graceful shutdown, cancellation, shared state and channels, the async lints, and async in traits
+- **[CI](opinions/ci.md):** the pinned toolchain, denying warnings through Cargo, `--locked`, the four checks, MSRV, caching, and the merge queue
 - **[Error handling](opinions/error-handling.md):** concrete library errors, `anyhow` in applications, `Display` and `source()`, panics, and the documentation lints
 - **[Project structure](opinions/project-structure.md):** workspace layout, the shared manifest tables, the toolchain pin and `rust-version`, `xtask`, and `Cargo.lock`
 - **[Runtime performance](opinions/runtime-performance.md):** measuring, the release profile, profiling, allocation, hashing and the global allocator, and inlining
@@ -92,6 +93,7 @@ In this repository, each house opinion is a marked block beside the sourced text
 ├── opinions/                 ← the opinions, one topic per file, code examples as needed
 │   ├── api-design.md
 │   ├── async.md
+│   ├── ci.md
 │   ├── error-handling.md
 │   ├── project-structure.md
 │   ├── runtime-performance.md
