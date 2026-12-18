@@ -320,6 +320,11 @@ CodeRabbit raised one finding, that the dates should read 2026-10-18, which was 
 - **`thiserror` is conditional.** `burntsushi` is the only roster source on adopting it, and says to skip it in a crate with no other proc-macro dependency. The topic made that the exception to a `thiserror` default, which rested on the crate's own README. The opinion gives `burntsushi`'s rule as written.
 - **No crate pins in the template.** `[workspace.dependencies]` in `templates/Cargo.toml` stays empty, so the opinion names `thiserror` 2.0.21 and `anyhow` 1.0.105, and `refresh-rust-versions` has no pin to maintain.
 
+**Progress (2026-12-18, `async`):** `resolve-research` promoted `research/async.md` into `opinions/async.md`, and deleted the topic. No template changes, because every lint the opinion names stays at its default level. Two things differ from the topic and this plan:
+
+- **More sources than the table expects.** `corrode` supports adopting Tokio, which `tokio-blog`'s usage limit rules out, and `sunshowers`, `yoshua-wuyts`, `rust-docs`, `rust-blog`, and `tweede-golf` cover cancellation, structured concurrency, the lints, the trait features, and future size.
+- **`JoinSet` isn't named.** No roster source supports it over Tokio's other task types, so the opinion gives the ownership rule with `tokio::join!` and `TaskTracker`, and leaves `JoinSet` for a source to support.
+
 Templates, each with a first-line header comment:
 
 - `Cargo.toml`, a workspace root with `[workspace.lints]` and `[profile.release]`
