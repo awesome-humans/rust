@@ -4,14 +4,14 @@ last-reviewed: 2026-10-19
 sources: [matklad]
 ---
 
-# Testing: the snapshot crate
+# Testing: the snapshot crate and the test timeout
 
 `resolve-research` promoted most of this topic into [opinions/testing.md](../opinions/testing.md) on 2026-12-05: the runner, the test layout, property tests with `proptest`, doctests, and the two test lints. [templates/.config/nextest.toml](../templates/.config/nextest.toml) is new, and [templates/Cargo.toml](../templates/Cargo.toml) gained the lints.
 
 A second run on 2026-12-18 discarded one blocked part and one of the two proposed CI settings:
 
 - **`doctest = false` on an internal crate:** It waited for a measurement on edition 2024. On Rust 1.100, `cargo test --doc --workspace` over 20 warm crates with no doc examples took about 220 ms, with or without `doctest = false` on each (editor's probe). The narrow case it proposed saves nothing, and turning off doctests that exist loses coverage that edition 2024 already makes cheap.
-- **`[profile.ci.junit]`:** It waited for a roster source or for [ci.md](ci.md). `ci.md` leaves nextest to `opinions/testing.md`, so it won't add the setting. JUnit output records a test that passed on a retry as `<flakyFailure>`, which matters only with retries, and the opinion leaves them off.
+- **`[profile.ci.junit]`:** It waited for a roster source or for [ci.md](ci.md). No roster source asks for JUnit output, and `ci.md` leaves nextest to `opinions/testing.md`, so it won't add the setting. JUnit XML feeds per-test reports on CI, such as test-result annotations and summaries. Publishing those is a CI-reporting choice that no source or topic has proposed, so nothing is left for this part to wait for.
 
 The two parts below are still blocked. The findings are from the 2026-10-19 scan, and weren't checked again except where a date says so.
 
