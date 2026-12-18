@@ -75,6 +75,8 @@ Renovate doesn't close this gap. Its `constraintsFiltering` defaults to `none`, 
 
 **Close a Renovate pull request whose new version needs a newer Rust than `rust-version`, and take the version when you next raise `rust-version`.** The MSRV check fails on it: probed with cargo-hack 0.6.48 on 2026-12-18, a path dependency with `rust-version = "1.100"` stopped `cargo hack check --rust-version --locked` on 1.99 with "requires rustc 1.100". A closed pull request tells Renovate you don't want that version, and it opens a new one only for a later release ([Renovate: Pull Requests](https://docs.renovatebot.com/key-concepts/pull-requests/)). The latest-dependencies job keeps testing the newer release in the meantime. For when to raise `rust-version`, see [project-structure.md: Toolchain and `rust-version`](project-structure.md#toolchain-and-rust-version).
 
+- **Merge it instead when the new version fixes a RustSec advisory that the old one is affected by.** Raise `rust-version` to the release the new version needs in the same pull request, and publish the change as a minor release. That shortens the support window, but closing the pull request keeps the vulnerable version in `Cargo.lock`, and every binary built from it ships that code. `anssi-rust` requires checking dependencies for known vulnerabilities ([ANSSI: Secure Rust Guidelines: LIBS-AUDIT](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-AUDIT)), and the Cargo Book treats raising `rust-version` as "a minor incompatibility" ([The Cargo Book: Rust version](https://doc.rust-lang.org/cargo/reference/rust-version.html#support-expectations)). The advisory's page on rustsec.org lists the patched versions.
+
 ### Checks
 
 **Run these four checks on every pull request:**
