@@ -320,6 +320,12 @@ CodeRabbit raised one finding, that the dates should read 2026-10-18, which was 
 - **`thiserror` is conditional.** `burntsushi` is the only roster source on adopting it, and says to skip it in a crate with no other proc-macro dependency. The topic made that the exception to a `thiserror` default, which rested on the crate's own README. The opinion gives `burntsushi`'s rule as written.
 - **No crate pins in the template.** `[workspace.dependencies]` in `templates/Cargo.toml` stays empty, so the opinion names `thiserror` 2.0.21 and `anyhow` 1.0.105, and `refresh-rust-versions` has no pin to maintain.
 
+**Progress (2026-12-18, `ci`):** `resolve-research` promoted most of `research/ci.md` into `opinions/ci.md`, after verifying it again on Rust 1.100.0. The promotion is partial:
+
+- **`opinions/rust.md` already denies warnings with `CARGO_BUILD_WARNINGS=deny`,** so the one-line change the topic asked for had landed. The Lints section now links `ci.md` instead.
+- **No workflow template.** A template would have to pin its actions, and how to pin them is the held workflow-hardening question. The job layout, which decides where the format check runs, has no roster source either.
+- **Three parts stay in `research/ci.md`:** workflow hardening, the documentation check, and the dependency-advisory job. The first two wait for a roster source, and the advisory job waits for `research/security.md` in [rust#29](https://github.com/awesome-humans/rust/pull/29).
+
 Templates, each with a first-line header comment:
 
 - `Cargo.toml`, a workspace root with `[workspace.lints]` and `[profile.release]`

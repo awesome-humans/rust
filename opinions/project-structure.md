@@ -141,7 +141,7 @@ A task runner in front of `cargo xtask`, such as `just` or `cargo-make`, adds a 
 
 ### `Cargo.lock`
 
-**Commit `Cargo.lock` in every workspace, libraries included.** `cargo new` no longer ignores the lockfile for a library, because a lockfile makes `git bisect` and CI deterministic ([Rust Blog: Change in Guidance on Committing Lockfiles](https://blog.rust-lang.org/2023/08/29/committing-lockfiles/)). The lockfile "does not affect the consumers of your package", so a library also tests against its latest dependencies ([The Cargo Book: FAQ](https://doc.rust-lang.org/cargo/faq.html#why-have-cargolock-in-version-control)). For that CI job, see `ci.md`, which isn't written yet.
+**Commit `Cargo.lock` in every workspace, libraries included.** `cargo new` no longer ignores the lockfile for a library, because a lockfile makes `git bisect` and CI deterministic ([Rust Blog: Change in Guidance on Committing Lockfiles](https://blog.rust-lang.org/2023/08/29/committing-lockfiles/)). The lockfile "does not affect the consumers of your package", so a library also tests against its latest dependencies ([The Cargo Book: FAQ](https://doc.rust-lang.org/cargo/faq.html#why-have-cargolock-in-version-control)). For how CI tests them, see [ci.md: Lockfile and dependency updates](ci.md#lockfile-and-dependency-updates).
 
 ## Coming next
 
