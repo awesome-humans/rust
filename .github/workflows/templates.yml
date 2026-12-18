@@ -42,9 +42,9 @@ jobs:
       # Pin just to a release that was at least two weeks old when picked. The step below
       # calls its recipe, never cargo directly, because the justfile holds every entry
       # point.
-      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
-          tool: just@1.58.0
+          tool: just@1.59.0
 
       - name: Build, test, lint, and format-check the templates
         run: just build-templates
