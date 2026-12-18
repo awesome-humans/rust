@@ -156,7 +156,7 @@ Which Tokio futures are cancel-safe comes from each one's docs ([`select!`](http
 - **Wrap the `Arc<Mutex<T>>` in a type with synchronous methods,** so no caller can hold the guard across an `.await`. `sunshowers` and `alice-ryhl` both point to the actor instead of a Tokio mutex, as [Task ownership and shutdown](#task-ownership-and-shutdown) describes.
 - **Use `mpsc::channel(capacity)`, never `unbounded_channel`.** "Unbounded queues will eventually fill up all available memory and cause the system to fail in unpredictable ways" ([Tokio: Channels](https://tokio.rs/tokio/tutorial/channels)), and Tokio's unbounded channel works "without backpressure" ([`tokio::sync::mpsc`](https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/index.html)).
 - **Pick the channel by shape:** `mpsc` for a queue, `oneshot` for a reply, `broadcast` for fan-out, and `watch` for the latest value.
-- **Never call `recv` on a `std::sync::mpsc` or crossbeam receiver in a task.** It blocks the thread until a message arrives, which [Blocking](#blocking) forbids. The `mpsc` docs say to "use the kind of channel that matches where the receiver is".
+- **Never call `recv` on a `std::sync::mpsc` or crossbeam receiver in a task.** It blocks the thread until a message arrives, which [Blocking](#blocking) forbids. To pass messages between a task and a synchronous thread, Tokio's `tokio::sync::mpsc` docs say "you should use a bounded Tokio mpsc channel for both directions of communication", with `blocking_send` or `blocking_recv` on the synchronous side ([`tokio::sync::mpsc`: Communicating between sync and async code](https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/index.html#communicating-between-sync-and-async-code)).
 
 ### Lints
 
@@ -190,8 +190,10 @@ A workspace that warns on `clippy::pedantic` gets `large_futures` and `unused_as
 | `IntoFuture`                            | 1.64    | A `send()` call at the end of a builder before `.await`                  |
 | `std::pin::pin!`                        | 1.68    | `Box::pin` or `tokio::pin!` to pin a future on the stack for a `select!` |
 | `async fn` and RPITIT in traits         | 1.75    | `#[async_trait]`, for a trait used with static dispatch                  |
-| Recursive `async fn` behind indirection | 1.77    | A helper crate: write `Box::pin(recurse()).await`                        |
+| Recursive `async fn` behind indirection | 1.77    | A helper crate                                                           |
 | Async closures and `AsyncFn*` bounds    | 1.85    | `\|\| async move { … }` and `Fn() -> impl Future` bounds                 |
+
+A recursive `async fn` needs no helper crate since 1.77: box the recursive call, as in `Box::pin(recurse()).await`.
 
 - **In a public trait, declare a `Send` variant with `#[trait_variant::make(SendName: Send)]`,** or write `fn f(&self) -> impl Future<Output = T> + Send`. A caller can't require `Send` of a bare `async fn` in a trait, so rustc's [`async_fn_in_trait`](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#async-fn-in-trait) lint warns on one in a public trait. The announcement: "We recommend using the `trait_variant::make` proc macro to let your users choose" ([Rust Blog: Announcing `async fn` and return-position `impl Trait` in traits](https://blog.rust-lang.org/2023/12/21/async-fn-rpit-in-traits/)). `trait-variant` is at 0.1.3, from the rust-lang organisation.
 - **Keep `async-trait` for a trait you use as `dyn`.** Traits with an `async fn` "are not object-safe" (the same announcement), until the `async fn` in `dyn` traits item in [Coming next](#coming-next) reaches stable.
