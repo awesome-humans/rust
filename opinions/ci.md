@@ -73,6 +73,8 @@ Renovate doesn't close this gap. Its `constraintsFiltering` defaults to `none`, 
 | `cargo update --package clap@4.5.61 --precise 4.6.10`, then `--workspace` | 4.6.10                               |
 | `cargo update` after that                                                 | 4.5.61: Cargo moves it back down     |
 
+**Close a Renovate pull request whose new version needs a newer Rust than `rust-version`, and take the version when you next raise `rust-version`.** The MSRV check fails on it: probed with cargo-hack 0.6.48 on 2026-12-18, a path dependency with `rust-version = "1.100"` stopped `cargo hack check --rust-version --locked` on 1.99 with "requires rustc 1.100". A closed pull request tells Renovate you don't want that version, and it opens a new one only for a later release ([Renovate: Pull Requests](https://docs.renovatebot.com/key-concepts/pull-requests/)). The latest-dependencies job keeps testing the newer release in the meantime. For when to raise `rust-version`, see [project-structure.md: Toolchain and `rust-version`](project-structure.md#toolchain-and-rust-version).
+
 ### Checks
 
 **Run these four checks on every pull request:**
