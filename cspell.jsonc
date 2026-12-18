@@ -25,7 +25,7 @@
   // Writing style. en-AU rejects these, and cspell.words.txt takes no American
   // spelling.
   // cspell:disable
-  "words": ["sanitizers", "uninitialized"],
+  "words": ["Analyzer", "monomorphized", "sanitizers", "uninitialized"],
   // cspell:enable
 
   "useGitignore": true,

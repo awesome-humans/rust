@@ -17,6 +17,7 @@ checksums
 CISA
 codegen
 Consolas
+cooldowns
 cutover
 dasharray
 Deja
