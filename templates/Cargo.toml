@@ -1,4 +1,4 @@
-# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-05 | sources: corrode, matklad, nnethercote, rust-docs
+# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-18 | sources: corrode, matklad, nnethercote, rust-docs
 # The workspace root. Copy it to the repository root, and create each crate with
 # `cargo new crates/<name>`, which inherits these settings with `edition.workspace = true` and
 # `[lints] workspace = true` (opinions/project-structure.md, opinions/rust.md).
