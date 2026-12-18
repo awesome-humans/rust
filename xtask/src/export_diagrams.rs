@@ -69,7 +69,7 @@ const ROWS: &[Row] = &[
     },
     Row {
         lane: "opinions",
-        picks_up: &["monthly harvest", "reminder issue"],
+        picks_up: &["monthly reminder; scans", "since the last harvest"],
         skill: "harvest-sources",
         branch: Some("harvest/<date>"),
         human_gate: "review",
@@ -137,6 +137,7 @@ fn pipeline() -> String {
     const DESCRIPTION: &str = "Swimlane diagram of how this repository maintains itself: vet-source, stage-research, resolve-research, harvest-sources, refresh-rust-versions, \
         and weave-house-opinion each work on their own branch, pass the CI checks, get an agent review, pass the maintainer's review, and land in the roster, research, or the opinions and templates; \
         audit-freshness, review-opinions, and review-project only report. Their findings, the release watch, and the harvest reminder start the next run. \
+        harvest-sources scans from the last harvest, or from the roster's first vetting on its first run. \
         follow-opinions and research-topic aren't shown, because neither changes this repository.";
 
     // Columns, left to right, and the height of one row.
