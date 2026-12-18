@@ -144,7 +144,7 @@ fn main() -> io::Result<()> {
 }
 ```
 
-The book guards sizes with the `static_assertions` crate. On 1.99, `size_of` is in the prelude and a `const` assertion needs no crate. This is a fragment: on its own, the unread fields trigger [`dead_code`](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#dead-code).
+The book guards sizes with the `static_assertions` crate. On 1.99, `size_of` is in the prelude and a `const` assertion needs no crate. This is a fragment: on its own, it triggers [`dead_code`](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#dead-code).
 
 ```rust
 #[derive(Clone, Copy)]
