@@ -320,6 +320,11 @@ CodeRabbit raised one finding, that the dates should read 2026-10-18, which was 
 - **`thiserror` is conditional.** `burntsushi` is the only roster source on adopting it, and says to skip it in a crate with no other proc-macro dependency. The topic made that the exception to a `thiserror` default, which rested on the crate's own README. The opinion gives `burntsushi`'s rule as written.
 - **No crate pins in the template.** `[workspace.dependencies]` in `templates/Cargo.toml` stays empty, so the opinion names `thiserror` 2.0.21 and `anyhow` 1.0.105, and `refresh-rust-versions` has no pin to maintain.
 
+**Progress (2026-12-18, `runtime-performance`):** `resolve-research` promoted `research/runtime-performance.md` into `opinions/runtime-performance.md`, with `[profile.release]` in `templates/Cargo.toml`. The promotion is partial:
+
+- **`nnethercote` is the expected `perf-book`,** and supports most of the opinion. `corrode`, `matklad`, `rust-blog`, `rust-docs`, and `tweede-golf` support the rest.
+- **Four parts stay in `research/runtime-performance.md`:** the `black_box` rule, a separate profiling profile, the benchmark harness, and whether 1.75 supersedes `matklad`'s `#[inline]` advice. Each one says what it's waiting for.
+
 Templates, each with a first-line header comment:
 
 - `Cargo.toml`, a workspace root with `[workspace.lints]` and `[profile.release]`
