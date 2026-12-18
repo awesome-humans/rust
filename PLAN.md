@@ -324,7 +324,7 @@ CodeRabbit raised one finding, that the dates should read 2026-10-18, which was 
 
 - **`anssi-rust` claims stay in the topic.** Its roster note scopes it to `security.md`, so LANG-UNSAFE's three cases, the crate-root `#![forbid(unsafe_code)]`, and the FFI rules wait for a scope ruling. The opinion rests on `rust-docs`, `ralf-jung`, `matklad`, `corrode`, `rust-blog`, and `tweede-golf` alone.
 - **The workspace `unsafe_code` level and the three Clippy safety lints stay in the topic.** The level waits for `security.md`, which proposes the opposite, and the lints wait for a roster source.
-- **Miri is the one nightly tool an opinion recommends.** The freshness rule covers features the code uses, and Miri's code under test stays on stable.
+- **The opinion recommends two nightly tools, Miri and `cargo-careful`.** The freshness rule covers features the code uses, and the code each tool tests stays on stable.
 
 Templates, each with a first-line header comment:
 

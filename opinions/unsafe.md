@@ -152,7 +152,7 @@ The compiler catches some of these mistakes itself ([Rust Release Notes](https:/
 
 **Run `cargo miri test` in CI on every crate that has `unsafe`.** "Miri is an Undefined Behavior testing tool for Rust", and it aims to "find all de-facto Undefined Behavior in deterministic Rust programs" ([Ralf Jung: What's "new" in Miri](https://www.ralfj.de/blog/2025/12/22/miri.html)). The Book recommends it ([The Rust Programming Language: Unsafe Rust](https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html)), `corrode` recommends it for production hardening ([Matthias Endler: Hardening Rust Code For Production](https://corrode.dev/blog/hardening-rust/)), and `tweede-golf` found it "extremely helpful to confirm the correctness of our code" in the bzip2 port.
 
-Miri ships only as a nightly component. It's a tool, and the code it tests stays on stable, so make it the one CI job that installs nightly. The README's CI steps ([rust-lang/miri: README](https://github.com/rust-lang/miri)):
+Miri ships only as a nightly component. It's a tool, and the code it tests stays on stable, so install nightly only in the CI jobs that run Miri and [`cargo-careful`](#ffi). The README's CI steps ([rust-lang/miri: README](https://github.com/rust-lang/miri)):
 
 ```sh
 rustup toolchain install nightly --component miri
