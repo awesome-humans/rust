@@ -139,7 +139,7 @@ pub fn len_ptr(header: &Header) -> *const u32 {
 
 The compiler catches some of these mistakes itself ([Rust Release Notes](https://doc.rust-lang.org/releases.html)). [`dangerous_implicit_autorefs`](https://doc.rust-lang.org/rustc/lints/listing/deny-by-default.html#dangerous-implicit-autorefs) denies an implicit reference through a raw-pointer dereference since 1.89, [`integer_to_ptr_transmutes`](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#integer-to-ptr-transmutes) warns about `transmute::<usize, *const T>` since 1.91, and [`static_mut_refs`](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#static-mut-refs) denies a reference to a `static mut` on edition 2024. Since 1.98, [`unsafe_code`](https://doc.rust-lang.org/rustc/lints/listing/allowed-by-default.html#unsafe-code) fires on every unsafe attribute.
 
-<!-- Verified: `&raw const` example passes `CARGO_BUILD_WARNINGS=deny cargo clippy --all-targets` under `clippy::pedantic` on 1.100.0, and the `&header.len as *const u32` form fails with E0793 (2026-12-18). `conjure_zst` and the three `UnsafeCell` methods pass `CARGO_BUILD_WARNINGS=deny cargo clippy` under `clippy::pedantic` on 1.100.0, and 1.99.1 rejects them with E0658 (2026-12-18) -->
+<!-- Verified: `&raw const` example passes `CARGO_BUILD_WARNINGS=deny cargo clippy --all-targets` under `clippy::pedantic` on 1.100.0, and the `&header.len as *const u32` form fails with E0793 (2026-12-18). `conjure_zst` and the three `UnsafeCell` methods pass `CARGO_BUILD_WARNINGS=deny cargo clippy` under `clippy::pedantic` on 1.100.0, and 1.99.1 rejects them with E0658 (2026-12-18). -->
 
 ### FFI
 
@@ -172,8 +172,10 @@ These are unstable on nightly as of 2026-12-18, so don't use them yet:
 
 - **Unsafe fields,** RFC 3458, partly implemented behind `unsafe_fields` ([rust-lang/rust#132922](https://github.com/rust-lang/rust/issues/132922)). It would let `NonEmpty`'s invariant live on the field. Once it's stable, the `# Safety` and `// SAFETY:` rules extend to unsafe field access, and `missing_safety_doc` already supports them ([rust-lang/rust-clippy#16767](https://github.com/rust-lang/rust-clippy/pull/16767)).
 - **A normative aliasing model.** The Reference says "The exact aliasing rules are not determined yet". Tree Borrows was published at PLDI 2025 ([Ralf Jung: The Tree Borrows paper is finally published](https://www.ralfj.de/blog/2025/07/07/tree-borrows-paper.html)), but neither the Reference nor Miri's default has adopted it: Miri still checks Stacked Borrows unless you pass `-Zmiri-tree-borrows`.
-- **Sanitizers.** The `-Zsanitizer` flag is nightly-only, and 1.99.1 rejects `-Zsanitizer=address`. The stabilisation pull request for AddressSanitizer and LeakSanitizer is open ([rust-lang/rust#123617](https://github.com/rust-lang/rust/pull/123617)), and MemorySanitizer and ThreadSanitizer are tracked in [rust-lang/rust#123615](https://github.com/rust-lang/rust/issues/123615).
+- **Sanitizers.** The `-Zsanitizer` flag is nightly-only: 1.100.0 rejects `-Zsanitizer=address`, and has no `-C sanitizer` option. The stabilisation pull request for AddressSanitizer and LeakSanitizer is open ([rust-lang/rust#123617](https://github.com/rust-lang/rust/pull/123617)), and MemorySanitizer and ThreadSanitizer are tracked in [rust-lang/rust#123615](https://github.com/rust-lang/rust/issues/123615).
 - **Unsafe binders,** which are experimental ([rust-lang/rust#130516](https://github.com/rust-lang/rust/issues/130516)).
+
+<!-- Verified: 1.100.0 rejects `-Zsanitizer=address` with "the option `Z` is only accepted on the nightly compiler", `-Csanitizer=address` with "unknown codegen option: `sanitizer`", and `rustc -C help` lists no sanitizer option (2026-12-18) -->
 
 ## Sources
 
