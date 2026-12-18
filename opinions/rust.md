@@ -209,7 +209,7 @@ For error types, `expect` messages, and the panic strategy, see [error-handling.
 - **Move a condition to the caller.** A function takes `Walrus`, not `Option<Walrus>`, and the caller decides what `None` means ([Alex Kladov: Push Ifs Up And Fors Down](https://matklad.github.io/2023/11/15/push-ifs-up-and-fors-down.html)).
 - **Chain iterator adaptors, and choose the collection at `collect`.** Split a long chain into named `let` steps when it no longer reads clearly ([Matthias Endler: Thinking in Iterators](https://corrode.dev/blog/iterators/)).
 
-For public API shape, see `api-design.md`, which isn't written yet.
+For public API shape, see [api-design.md](api-design.md).
 
 ## Coming next
 
