@@ -4,14 +4,13 @@ last-reviewed: 2026-10-19
 sources: [matklad]
 ---
 
-# Testing: the snapshot crate and the test timeout
+# Testing: the snapshot crate and the rest of the CI profile
 
 `resolve-research` promoted most of this topic into [opinions/testing.md](../opinions/testing.md) on 2026-12-05: the runner, the test layout, property tests with `proptest`, doctests, and the two test lints. [templates/.config/nextest.toml](../templates/.config/nextest.toml) is new, and [templates/Cargo.toml](../templates/Cargo.toml) gained the lints.
 
-A second run on 2026-12-18 discarded one blocked part and one of the two proposed CI settings:
+A second run on 2026-12-18 discarded one blocked part:
 
 - **`doctest = false` on an internal crate:** It waited for a measurement on edition 2024. On Rust 1.100, `cargo test --doc --workspace` over 20 warm crates with no doc examples took about 220 ms, with or without `doctest = false` on each (editor's probe). The narrow case it proposed saves nothing, and turning off doctests that exist loses coverage that edition 2024 already makes cheap.
-- **`[profile.ci.junit]`:** It waited for a roster source or for [ci.md](ci.md). The scan found no roster source that asks for JUnit output, and `ci.md` leaves nextest to `opinions/testing.md`, so it won't add the setting. JUnit XML feeds per-test reports on CI, such as test-result annotations and summaries. Publishing those is a CI-reporting choice that no source or topic has proposed, so nothing is left for this part to wait for.
 
 The two parts below are still blocked. The findings are from the 2026-10-19 scan, and weren't checked again except where a date says so.
 
@@ -28,19 +27,23 @@ The two parts below are still blocked. The findings are from the 2026-10-19 scan
 
 `insta` also stores snapshots in files and supports redactions for timestamps and IDs. `expect-test` is smaller, and it's the crate `matklad`'s examples resemble most: `expect![[…]]` and a single update variable. The editor leans to `insta` for its file snapshots and redactions, but that rests on references and the editor's reading.
 
-## Terminating a hung test
+## The rest of the CI profile
 
-**Waiting for:** a roster source that sets a test timeout. `ci.md` leaves nextest to `opinions/testing.md` and sets no job timeout, so resolving it won't unblock this.
+**Waiting for:** a roster source for either setting. `ci.md` leaves nextest to `opinions/testing.md`, sets no job timeout, and doesn't publish test results, so resolving it won't unblock this.
 
-The promoted template sets only `fail-fast = false`. With nextest's default, a test is marked `SLOW` after 60 seconds but never terminated, so a hung test runs until the CI job's own timeout. The scan proposed terminating it:
+The promoted template sets only `fail-fast = false`. The scan proposed two more settings. Both are documented keys, and `nextest.toml` accepted both on cargo-nextest 0.9.151 and wrote `target/nextest/ci/junit.xml` (editor's probe, 2026-12-05). Turning them on is a choice that only nextest's documentation supports:
 
 ```toml
 [profile.ci]
 slow-timeout = { period = "60s", terminate-after = 5 }
+
+[profile.ci.junit]
+path = "junit.xml"
 ```
 
-`terminate-after = 5` kills a test that runs for five periods, five minutes here. It's a documented key, and `nextest.toml` accepted it on cargo-nextest 0.9.151 (editor's probe, 2026-12-05). Turning it on, and the five-minute limit, is a choice that only nextest's documentation supports.
+- **`slow-timeout`:** With nextest's default, a test is marked `SLOW` after 60 seconds but never terminated, so a hung test runs until the CI job's own timeout. `terminate-after = 5` kills a test that runs for five periods, five minutes here.
+- **`[profile.ci.junit]`:** writes JUnit XML under `target/nextest/ci/`, which feeds per-test reports on CI, such as test-result annotations and summaries. It also records a test that passed on a retry as `<flakyFailure>`, which matters only with retries, and the opinion leaves them off.
 
 ## Not searched
 
-Three of the scan's four workers hit a rate limit, so no testing posts were sought from `burntsushi`, `fasterthanlime`, `ferrous-systems`, `nnethercote`, `tokio-blog`, or `tweede-golf`. A `harvest-sources` run could find a source that chooses a snapshot crate or sets a test timeout.
+Three of the scan's four workers hit a rate limit, so no testing posts were sought from `burntsushi`, `fasterthanlime`, `ferrous-systems`, `nnethercote`, `tokio-blog`, or `tweede-golf`. A `harvest-sources` run could find a source that chooses a snapshot crate, sets a test timeout, or asks for JUnit output.
