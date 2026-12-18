@@ -23,6 +23,7 @@ CISA
 CKNONROBUST
 codegen
 Consolas
+cooldowns
 CTYPE
 cutover
 dasharray
