@@ -6,7 +6,7 @@ sources: [anssi-rust, corrode, matklad, rust-blog, rust-docs]
 
 # CI
 
-Run CI on the toolchain that `rust-toolchain.toml` pins, deny warnings with `CARGO_BUILD_WARNINGS=deny`, pass `--locked` to every Cargo command, cache dependencies with `Swatinem/rust-cache`, and merge only through a merge queue.
+Run CI on the toolchain that `rust-toolchain.toml` pins, deny warnings with `CARGO_BUILD_WARNINGS=deny`, pass `--locked` to every Cargo command that resolves dependencies, cache dependencies with `Swatinem/rust-cache`, and merge only through a merge queue.
 
 **This opinion doesn't cover workflow security yet:** how to reference a third-party action such as `Swatinem/rust-cache` or `taiki-e/install-action`, what permissions the `GITHUB_TOKEN` gets, and whether `actions/checkout` keeps its credentials. No roster source covers them, so the missing rules don't mean any reference or permission is safe. Each action you add runs with your workflow's secrets. When `tj-actions/changed-files` was compromised (CVE-2025-30066), CISA told projects to audit every workflow that ran any version of it from 2025-03-12 to 2025-03-15, and to rotate the secrets it exposed ([CISA: Supply Chain Compromise of Third-Party GitHub Action](https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-github-action-cve-2025-30066)).
 
@@ -54,7 +54,24 @@ So the one variable replaces both `RUSTFLAGS=-Dwarnings` and `RUSTDOCFLAGS=-Dwar
 
 **Pass `--locked` to every Cargo command that resolves dependencies.** It stops Cargo from rewriting `Cargo.lock`, which `corrode` calls "particularly useful for CI operations since you save the time to update dependencies" ([Matthias Endler: Tips For Faster Rust CI Builds](https://corrode.dev/blog/tips-for-faster-ci-builds/)). A lockfile that's out of date then fails CI, instead of passing on versions nobody reviewed. `anssi-rust` requires the lockfile in version control ([ANSSI: Secure Rust Guidelines: DENV-CARGO-LOCK](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-CARGO-LOCK)). For committing it, see [project-structure.md: `Cargo.lock`](project-structure.md#cargolock).
 
-**Test the latest dependencies through Renovate's pull requests, not a scheduled job.** The Cargo Book weighs four ways to verify the latest dependencies. A bot "Only uses the resources necessary", and a hosted CI service "may disable scheduled jobs for repositories that haven't been touched in a while" ([The Cargo Book: Continuous Integration](https://doc.rust-lang.org/cargo/guide/continuous-integration.html#verifying-latest-dependencies)). `corrode` gives Renovate "a bit of an edge over dependabot in terms of configurability and features" ([Matthias Endler: Tips For Faster Rust CI Builds](https://corrode.dev/blog/tips-for-faster-ci-builds/)). Each update pull request runs the full CI on the new `Cargo.lock`, so the Cargo Book's separate latest-dependencies job isn't needed beside it.
+**Test the latest dependencies through Renovate's pull requests, not a scheduled job.** The Cargo Book weighs four ways to verify the latest dependencies. A bot "Only uses the resources necessary", and a hosted CI service "may disable scheduled jobs for repositories that haven't been touched in a while" ([The Cargo Book: Continuous Integration](https://doc.rust-lang.org/cargo/guide/continuous-integration.html#verifying-latest-dependencies)). `corrode` gives Renovate "a bit of an edge over dependabot in terms of configurability and features" ([Matthias Endler: Tips For Faster Rust CI Builds](https://corrode.dev/blog/tips-for-faster-ci-builds/)). Each update pull request runs the full CI on the new `Cargo.lock`. Where `rust-version` equals the pinned toolchain, as an application's does, that tests the latest dependencies, and no other job is needed.
+
+**When a package's `rust-version` trails the pinned toolchain, also run the Cargo Book's latest-dependencies job on every pull request.** Resolver 3, the default on edition 2024, sets `incompatible-rust-versions` to `fallback`, so the resolver "will prefer packages with a Rust version that is less than or equal to your own Rust version" ([The Cargo Book: Dependency Resolution: Rust version](https://doc.rust-lang.org/cargo/reference/resolver.html#rust-version)). Then `cargo update` never moves `Cargo.lock` to a version that needs a newer Rust, and the job's environment variable lifts that limit ([The Cargo Book: Continuous Integration](https://doc.rust-lang.org/cargo/guide/continuous-integration.html#verifying-latest-dependencies)):
+
+| Setting             | Value                                                                      |
+| ------------------- | -------------------------------------------------------------------------- |
+| `continue-on-error` | `true`, so a new release doesn't fail an unrelated pull request            |
+| `env`               | `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: allow`                         |
+| Steps               | `cargo update --verbose`, then the build and the tests, without `--locked` |
+
+Renovate doesn't close this gap. Its `constraintsFiltering` defaults to `none`, so it offers a direct dependency's newest release whatever its `rust-version`, and installs it with `cargo update --package <name>@<locked> --precise <new>` ([Renovate: Configuration Options](https://docs.renovatebot.com/configuration-options/#constraintsfiltering)). It updates a transitive dependency only through lock file maintenance, which runs a plain `cargo update` ([renovatebot/renovate: `lib/modules/manager/cargo/artifacts.ts`](https://github.com/renovatebot/renovate/blob/main/lib/modules/manager/cargo/artifacts.ts)). Probed on Rust 1.100.0 on 2026-12-18, with `rust-version = "1.80"` and `clap = "4"`:
+
+| Command                                                                   | `clap` in `Cargo.lock`               |
+| ------------------------------------------------------------------------- | ------------------------------------ |
+| `cargo update`                                                            | 4.5.61, the newest that allows 1.80  |
+| `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=allow cargo update`            | 4.6.10, the newest, which needs 1.85 |
+| `cargo update --package clap@4.5.61 --precise 4.6.10`, then `--workspace` | 4.6.10                               |
+| `cargo update` after that                                                 | 4.5.61: Cargo moves it back down     |
 
 ### Checks
 
