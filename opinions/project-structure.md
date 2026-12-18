@@ -1,6 +1,6 @@
 ---
 targets: [rust-1.100, edition-2024]
-last-reviewed: 2026-12-18
+last-reviewed: 2026-12-05
 sources: [burntsushi, corrode, matklad, nnethercote, rust-blog, rust-docs]
 ---
 
