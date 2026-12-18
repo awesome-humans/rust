@@ -199,7 +199,7 @@ Use `thread::scope` for threads that borrow local data, instead of `thread::spaw
 
   ([Matthias Endler: Pitfalls of Safe Rust](https://corrode.dev/blog/pitfalls-of-safe-rust/))
 
-For error types, see `error-handling.md`, which isn't written yet.
+For error types, `expect` messages, and the panic strategy, see [error-handling.md](error-handling.md).
 
 ### Ownership and signatures
 
