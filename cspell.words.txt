@@ -10,9 +10,13 @@ Armin
 axum
 backpressure
 backticks
+Beránek
 binstall
 bors
 burntsushi
+bytehound
+Cachegrind
+Callgrind
 Cascadia
 checksums
 CISA
@@ -43,6 +47,9 @@ Gjengset
 Greptile
 Greptime
 Gruevski
+Gungraun
+heaptrack
+HOTPATH
 hyperbezier
 impls
 insta
@@ -52,6 +59,7 @@ Jakub
 Kani
 katex
 Kladov
+Kobzol
 labelledby
 Levien
 libs
@@ -86,6 +94,7 @@ NODROP
 NOENUM
 NOPANIC
 Noto
+outsized
 Palmieri
 Pavex
 paywalled
@@ -95,6 +104,7 @@ Polonius
 POPL
 powerset
 Predrag
+profiler
 proptest
 quot
 Ralf
@@ -104,6 +114,7 @@ rect
 redactions
 repoint
 repointed
+retargets
 Ronacher
 roundup
 roundups
