@@ -113,14 +113,14 @@ The standard library shows the cost of an unsealed trait: Rust 1.94.1 removed ne
 
 ### Documentation and lints
 
-**Document every public item, and warn on `missing_docs` and `unreachable_pub` at the top of a library's `lib.rs`.** The rustdoc book says "If an item is public then it should be documented", with a one-sentence summary, a longer explanation, and "at least one code example that users can copy/paste to try it" ([The rustdoc book: How to write documentation](https://doc.rust-lang.org/rustdoc/how-to-write-documentation.html)). Put the attribute in the crate, not in `[workspace.lints.rust]`, because a member that inherits the workspace's lints can't change their level, and an application crate has no public API to document.
+**Document every public item, and warn on `missing_docs` and `unreachable_pub` at the top of a library's `lib.rs`.** The rustdoc book says "If an item is public then it should be documented", with a one-sentence summary, a longer explanation, and "at least one code example that users can copy/paste to try it" ([The rustdoc book: How to write documentation](https://doc.rust-lang.org/rustdoc/how-to-write-documentation.html)). Put the attribute in the library crate, not in `[workspace.lints.rust]`. Both lints fire on every binary crate in the workspace, `missing_docs` on its crate root and `unreachable_pub` on each `pub` item in its modules, so every binary would need a crate-level `#![expect]` to undo them. This is the one exception to [project-structure.md: `[workspace.lints]`](project-structure.md#workspacelints).
 
 ```rust
 //! A crate this library publishes.
 #![warn(missing_docs, unreachable_pub)]
 ```
 
-<!-- Verified: both lints reported in a crate that inherits no lint table, and the attribute passed CARGO_BUILD_WARNINGS=deny cargo clippy on a documented crate, on rustc 1.100.0 (2026-12-18) -->
+<!-- Verified: both lints reported in a crate that inherits no lint table, the attribute passed CARGO_BUILD_WARNINGS=deny cargo clippy on a documented crate, and both lints fired on a binary crate's root and on a `pub fn` in its private module, on rustc 1.100.0 (2026-12-18) -->
 
 - **Give an `unsafe fn` a `# Safety` section.** The Book names it beside `# Panics` and `# Errors` (Publishing a Crate to Crates.io, above). For `# Errors` and `# Panics`, see [error-handling.md: Documentation and lints](error-handling.md#documentation-and-lints).
 - **Document the crate's features at the top of `lib.rs`,** and leave out an optional dependency that users shouldn't enable directly (Cargo Book: Features, above).
