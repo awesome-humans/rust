@@ -152,7 +152,7 @@ These are unstable on nightly as of 2026-12-18, so don't use them yet:
 - Public and private dependencies (`-Zpublic-dependency`, [rust-lang/rust#44663](https://github.com/rust-lang/rust/issues/44663)).
 - Path bases (`-Zpath-bases`, [rust-lang/cargo#14355](https://github.com/rust-lang/cargo/issues/14355)).
 - Single-file packages (`-Zscript`, [rust-lang/cargo#12207](https://github.com/rust-lang/cargo/issues/12207)), which could replace a small `xtask` subcommand.
-- The parallel compiler frontend, on by default on nightly since nightly-2026-11-14, with two threads. It doesn't replace a wide crate graph: with eight threads it made `cargo check` of some single crates almost three times faster, but the whole `cargo` crate graph only about 15% faster, because "the CPU cores are already saturated with parallel crate compilation and LLVM" ([Rust Blog: Enabling the parallel frontend on nightly](https://blog.rust-lang.org/2026/11/16/enabling-parallel-frontend-on-nightly/)).
+- The parallel compiler frontend, on by default on nightly since nightly-2026-11-14, with two threads. It doesn't replace a wide crate graph. With eight threads it made `cargo check` of some single crates almost three times faster, but the whole `cargo` crate graph only about 15% faster. Across a crate graph, "the CPU cores are already saturated with parallel crate compilation and LLVM" ([Rust Blog: Enabling the parallel frontend on nightly](https://blog.rust-lang.org/2026/11/16/enabling-parallel-frontend-on-nightly/)).
 
 ## Sources
 
