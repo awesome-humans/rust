@@ -6,7 +6,7 @@ sources: [anssi-rust, rust-docs]
 
 # Unsafe: ANSSI's rules, the workspace `unsafe_code` level, and the Clippy safety lints
 
-`resolve-research` promoted most of this topic into [opinions/unsafe.md](../opinions/unsafe.md) on 2026-12-18: what `unsafe` promises, the module as the soundness boundary, `SAFETY` comments and `unsafe_op_in_unsafe_fn`, the raw-pointer and provenance APIs, FFI signatures and `cargo-careful`, and Miri. No template changed. Three parts are blocked, and each says what it's waiting for. The findings below are from the 2026-11-29 scan, and weren't checked again except where a date says so.
+`resolve-research` promoted most of this topic into [opinions/unsafe.md](../opinions/unsafe.md) on 2026-12-18: what `unsafe` promises, the module as the soundness boundary, `SAFETY` comments and `unsafe_op_in_unsafe_fn`, the raw-pointer and provenance APIs, FFI signatures and `cargo-careful`, and Miri. No template changed. Four parts are blocked, and each says what it's waiting for. The findings below are from the 2026-11-29 scan, and weren't checked again except where a date says so.
 
 ## ANSSI's rules on when to write `unsafe`, and on FFI
 
@@ -55,6 +55,12 @@ The proposal adds these to `[workspace.lints.clippy]` in `templates/Cargo.toml`.
 
 `undocumented_unsafe_blocks` reports nothing in a crate without `unsafe`. The two `unnecessary_safety_*` lints report a `// SAFETY:` comment or a `# Safety` section on safe code in any crate (editor's probe on 1.99.1, 2026-11-14), so check the workspace under `CARGO_BUILD_WARNINGS=deny` before adding them.
 
+## Running AddressSanitizer in CI
+
+**Waiting for:** a roster source that says when to run a sanitizer on `unsafe` code.
+
+The opinion states the reference fact: `x86_64-unknown-linux-gnuasan`, a Tier 2 target, runs AddressSanitizer on stable, and a probe on 1.100.0 (2026-12-18) caught a heap overflow with it. Whether every crate with `unsafe`, or only one with FFI, should run it in CI is a choice no roster source makes yet. `x86_64-unknown-linux-gnumsan` and `x86_64-unknown-linux-gnutsan` are listed by rustup on 1.100.0 but weren't probed.
+
 ## Dropped at promotion
 
 Recorded so a later topic doesn't stage them again:
@@ -65,4 +71,3 @@ Recorded so a later topic doesn't stage them again:
 - **ANSSI's leak rules,** MEM-FORGET and MEM-LEAK, belong to `security.md`, which records the disagreement with `std`.
 - **`cargo-geiger`** has no roster source that says how to use it.
 - **The Rust Project Goals statuses** in the Coming next table cite an unvetted site. The opinion cites the tracking issues instead, and leaves out BorrowSanitizer, which only a goal page supports.
-- **The sanitizer targets** `x86_64-unknown-linux-gnuasan`, `gnumsan`, and `gnutsan`, which 1.99.1 lists, weren't probed. The opinion says only that the `-Zsanitizer` flag is nightly-only.
