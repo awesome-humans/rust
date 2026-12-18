@@ -8,6 +8,8 @@ sources: [anssi-rust, corrode, matklad, rust-blog, rust-docs]
 
 Run CI on the toolchain that `rust-toolchain.toml` pins, deny warnings with `CARGO_BUILD_WARNINGS=deny`, pass `--locked` to every Cargo command, cache dependencies with `Swatinem/rust-cache`, and merge only through a merge queue.
 
+**This opinion doesn't cover workflow security yet:** how to reference a third-party action such as `Swatinem/rust-cache` or `taiki-e/install-action`, what permissions the `GITHUB_TOKEN` gets, and whether `actions/checkout` keeps its credentials. No roster source covers them, so the missing rules don't mean any reference or permission is safe. Each action you add runs with your workflow's secrets. When `tj-actions/changed-files` was compromised (CVE-2025-30066), CISA told projects to audit every workflow that ran any version of it from 2025-03-12 to 2025-03-15, and to rotate the secrets it exposed ([CISA: Supply Chain Compromise of Third-Party GitHub Action](https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-github-action-cve-2025-30066)).
+
 ## Opinions
 
 ### Toolchain
