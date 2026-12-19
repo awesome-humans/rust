@@ -143,7 +143,27 @@ The compiler catches some of these mistakes itself ([Rust Release Notes](https:/
 
 ### FFI
 
-**Give a foreign function a Rust signature that carries its contract, such as a slice instead of a pointer and a length, and mark an item `safe fn` in its `unsafe extern` block only when no argument can make it unsound.** `tweede-golf`'s bzip2 port shows the gain: c2rust output is "full of unsafe", and changing a pointer argument to a slice removed every `unsafe` from one function ([Tweede golf: Translating bzip2 with c2rust](https://tweedegolf.nl/en/blog/151/translating-bzip2-with-c2rust/)).
+**Declare a foreign function with C types, such as a pointer and a length, and wrap it in a safe Rust function that takes a slice.** A slice has no C equivalent, so `&[u8]` in an `unsafe extern` block triggers [`improper_ctypes`](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#improper-ctypes), which warns by default. `tweede-golf`'s bzip2 port shows the gain of the slice on the Rust side. Its c2rust output is "full of unsafe", and changing a pointer argument to a slice removed every `unsafe` from one function ([Tweede golf: Translating bzip2 with c2rust](https://tweedegolf.nl/en/blog/151/translating-bzip2-with-c2rust/)).
+
+```rust
+use core::ffi::c_uint;
+
+unsafe extern "C" {
+    /// Returns the CRC-32 of the `len` bytes at `data`.
+    fn crc32(data: *const u8, len: usize) -> c_uint;
+}
+
+/// Returns the CRC-32 of `data`.
+#[must_use]
+pub fn crc(data: &[u8]) -> u32 {
+    // SAFETY: `data` points to `data.len()` readable bytes, and `crc32` only reads them.
+    unsafe { crc32(data.as_ptr(), data.len()) }
+}
+```
+
+<!-- Verified: passes `CARGO_BUILD_WARNINGS=deny cargo check` and `cargo clippy` under `clippy::pedantic` on 1.100.0. Declaring `fn crc32(data: &[u8]) -> c_uint` instead warns with `improper_ctypes`: "`extern` block uses type `[u8]`, which is not FFI-safe", and "slices have no C equivalent" (2026-12-19) -->
+
+Mark an item `safe fn` in its `unsafe extern` block only when no argument can make it unsound.
 
 - **Expect a panic at the boundary to abort.** Since 1.81, a panic that unwinds out of an `extern "C"` function aborts the process instead of being undefined behaviour ([Rust Release Notes: Version 1.81.0](https://doc.rust-lang.org/releases.html#version-1810-2024-09-05)).
 - **Test FFI code with `cargo-careful`,** because Miri can't call foreign code. It runs the tests against a `std` built with debug assertions, and is "much faster than executing your program in Miri" and "fully FFI-compatible", though it misses much of what Miri catches ([Ralf Jung: cargo careful](https://www.ralfj.de/blog/2022/09/26/cargo-careful.html)). It needs a nightly toolchain.
