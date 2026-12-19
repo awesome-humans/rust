@@ -196,7 +196,7 @@ A workspace that warns on `clippy::pedantic` gets `large_futures` and `unused_as
 | Recursive `async fn` behind indirection | 1.77    | A helper crate                                                           |
 | Async closures and `AsyncFn*` bounds    | 1.85    | `\|\| async move { … }` and `Fn() -> impl Future` bounds                 |
 
-**Pin a future for a `select!` loop with `std::pin::pin!`.** The macro pins the value "anonymously captured in local state", the future's own state inside an `async fn`, and works like `tokio::pin!` ([Rust Blog: Announcing Rust 1.68.0](https://blog.rust-lang.org/2023/03/09/Rust-1.68.0/)). Before, with a heap allocation:
+**Pin a future for a `select!` loop with `std::pin::pin!`.** The macro pins the value "anonymously captured in local state", the future's own state inside an `async fn`, and works like `tokio::pin!` ([Rust Blog: Announcing Rust 1.68.0](https://blog.rust-lang.org/2023/03/09/Rust-1.68.0/)). Before, with a heap allocation. This is a fragment: it replaces the `pin!` line in the example after it, which has the `Duration` import and the function around it.
 
 ```rust
 let mut deadline = Box::pin(tokio::time::sleep(Duration::from_secs(1)));
@@ -266,7 +266,7 @@ pub async fn name_lengths(paths: &[&Path]) -> u64 {
 
 The `select!` example needs `tokio` with the `macros`, `sync`, and `time` features.
 
-<!-- Verified: both after-examples, and the before-example with its caller, pass CARGO_BUILD_WARNINGS=deny cargo check and cargo clippy with clippy::pedantic, on Rust 1.100.0 with tokio 1.54.2. The before-example with `F: Fn(&Path) -> Fut` and a borrowing `async move` closure fails with "lifetime may not live long enough" (2026-12-19) -->
+<!-- Verified: both after-examples, the `Box::pin` fragment inside a function that imports `Duration`, and the `AsyncFn` before-example with its caller, pass CARGO_BUILD_WARNINGS=deny cargo check and cargo clippy with clippy::pedantic, on Rust 1.100.0 with tokio 1.54.2. The before-example with `F: Fn(&Path) -> Fut` and a borrowing `async move` closure fails with "lifetime may not live long enough" (2026-12-19) -->
 
 A recursive `async fn` needs no helper crate since 1.77: box the recursive call, as in `Box::pin(recurse()).await`.
 
