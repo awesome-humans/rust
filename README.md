@@ -40,6 +40,7 @@ To read the opinions and templates, browse them at [awesome-humans.net](https://
 [`opinions/`](opinions) holds one file per topic:
 
 - **[API design](opinions/api-design.md):** SemVer rules, Cargo features, `#[non_exhaustive]`, sealed traits, public signatures, and documentation lints
+- **[Async](opinions/async.md):** when to use async, Tokio, blocking, task ownership and graceful shutdown, cancellation, shared state and channels, the async lints, and async in traits
 - **[Error handling](opinions/error-handling.md):** concrete library errors, `anyhow` in applications, `Display` and `source()`, panics, and the documentation lints
 - **[Project structure](opinions/project-structure.md):** workspace layout, the shared manifest tables, the toolchain pin and `rust-version`, `xtask`, and `Cargo.lock`
 - **[Rust](opinions/rust.md):** edition 2024, the stable features that replace older idioms, the lints that enforce them, and panics
@@ -88,6 +89,7 @@ In this repository, each house opinion is a marked block beside the sourced text
 ├── assets/diagrams/          ← generated SVG diagrams: rerun the command, never edit by hand
 ├── opinions/                 ← the opinions, one topic per file, code examples as needed
 │   ├── api-design.md
+│   ├── async.md
 │   ├── error-handling.md
 │   ├── project-structure.md
 │   ├── rust.md

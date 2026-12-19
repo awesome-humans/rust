@@ -184,6 +184,8 @@ fn total(lines: &[&str]) -> u32 {
 
 The standard library's documentation states three of the 1.100 replacements. It prefers `!` to `Infallible` "unless targeting older Rust versions", and says `Infallible` "may be deprecated in a future Rust version". Keep `Infallible` in a crate whose `rust-version` is below 1.100, where `Result<T, !>` doesn't compile. "Unlike `strip_prefix`", `trim_prefix` "always returns `&str` for easy method chaining". And `Vec::from_fn` is "similar to `(0..i).map(f)`, just for `Vec<T>`s not iterators" ([The Rust Standard Library: `Infallible`](https://doc.rust-lang.org/std/convert/type.Infallible.html), [`str::trim_prefix`](https://doc.rust-lang.org/std/primitive.str.html#method.trim_prefix), [`Vec::from_fn`](https://doc.rust-lang.org/std/vec/struct.Vec.html#method.from_fn)). The announcement gives `DropGuard`'s purpose: to "run some code unconditionally when a function exits" without implementing `Drop` ([Rust Blog: Announcing Rust 1.100.0](https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/#dropguard-run-a-closure-on-every-exit-path)).
 
+For `async fn` in traits and the other async features, see [async.md: Async in traits and closures](async.md#async-in-traits-and-closures).
+
 Use `thread::scope` for threads that borrow local data, instead of `thread::spawn` with `Arc` clones ([Matthias Endler: Sharp Edges In The Rust Standard Library](https://corrode.dev/blog/sharp-edges-in-rust-std/)).
 
 ### Panics
@@ -217,7 +219,7 @@ These are unstable on nightly as of 2026-11-14, so don't use them yet:
 
 - `try` blocks ([rust-lang/rust#154391](https://github.com/rust-lang/rust/issues/154391)) and `gen` blocks ([rust-lang/rust#117078](https://github.com/rust-lang/rust/issues/117078)).
 - Default field values ([rust-lang/rust#132162](https://github.com/rust-lang/rust/issues/132162)).
-- `async fn` in `dyn` traits ([rust-lang/rust#133119](https://github.com/rust-lang/rust/issues/133119)).
+- `async fn` in `dyn` traits, and the other async features in [async.md: Coming next](async.md#coming-next).
 - Cheaper captures of reference-counted values in closures. `niko-matsakis` proposes a `Handle` trait ([Niko Matsakis: The Handle trait](https://smallcultfollowing.com/babysteps/blog/2025/10/07/the-handle-trait/)), and `yoshua-wuyts` proposes capture clauses ([Yoshua Wuyts: Capture Clauses as Effects](https://blog.yoshuawuyts.com/capture-clauses-as-effects)). Until one lands, clone before the closure.
 
 ## Sources
