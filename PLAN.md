@@ -320,6 +320,12 @@ CodeRabbit raised one finding, that the dates should read 2026-10-18, which was 
 - **`thiserror` is conditional.** `burntsushi` is the only roster source on adopting it, and says to skip it in a crate with no other proc-macro dependency. The topic made that the exception to a `thiserror` default, which rested on the crate's own README. The opinion gives `burntsushi`'s rule as written.
 - **No crate pins in the template.** `[workspace.dependencies]` in `templates/Cargo.toml` stays empty, so the opinion names `thiserror` 2.0.21 and `anyhow` 1.0.105, and `refresh-rust-versions` has no pin to maintain.
 
+**Progress (2026-12-18, `unsafe`):** `resolve-research` promoted most of `research/unsafe.md` into `opinions/unsafe.md`, with no template change. The promotion is partial:
+
+- **`anssi-rust` claims stay in the topic.** Its roster note scopes it to `security.md`, so LANG-UNSAFE's three cases, the crate-root `#![forbid(unsafe_code)]`, and the FFI rules wait for a scope ruling. The opinion rests on `rust-docs`, `ralf-jung`, `matklad`, `corrode`, `rust-blog`, and `tweede-golf` alone.
+- **The workspace `unsafe_code` level and the three Clippy safety lints stay in the topic.** The level waits for `security.md`, which proposes the opposite, and the lints wait for a roster source.
+- **The opinion recommends two nightly tools, Miri and `cargo-careful`.** The freshness rule covers features the code uses, and the code each tool tests stays on stable.
+
 Templates, each with a first-line header comment:
 
 - `Cargo.toml`, a workspace root with `[workspace.lints]` and `[profile.release]`
