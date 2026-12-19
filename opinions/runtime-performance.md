@@ -121,7 +121,7 @@ fn main() -> io::Result<()> {
 }
 ```
 
-Guard a size with a `const` assertion, which needs no crate: `size_of` is in the prelude. This is a fragment: on its own, it triggers [`dead_code`](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#dead-code).
+Guard a size with a `const` assertion. It needs no extra crate, because `size_of` is in the prelude. The example is a fragment: compiled alone, it warns that `Token` is never used ([`dead_code`](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#dead-code)).
 
 ```rust
 #[derive(Clone, Copy)]
