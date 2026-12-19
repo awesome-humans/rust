@@ -209,14 +209,14 @@ use std::time::Duration;
 
 use tokio::sync::mpsc;
 
-pub async fn drain(rx: &mut mpsc::Receiver<u32>) -> u32 {
-    let mut total = 0;
+pub async fn drain(rx: &mut mpsc::Receiver<u32>) -> u64 {
+    let mut total = 0_u64;
     let mut deadline = std::pin::pin!(tokio::time::sleep(Duration::from_secs(1)));
     loop {
         tokio::select! {
             () = &mut deadline => break,
             message = rx.recv() => match message {
-                Some(n) => total += n,
+                Some(n) => total = total.saturating_add(u64::from(n)),
                 None => break,
             },
         }
@@ -235,9 +235,9 @@ where
     F: Fn(PathBuf) -> Fut,
     Fut: Future<Output = u64>,
 {
-    let mut total = 0;
+    let mut total = 0_u64;
     for path in paths {
-        total += size(path.to_path_buf()).await;
+        total = total.saturating_add(size(path.to_path_buf()).await);
     }
     total
 }
@@ -252,9 +252,9 @@ pub async fn total_size<F>(paths: &[&Path], size: F) -> u64
 where
     F: AsyncFn(&Path) -> u64,
 {
-    let mut total = 0;
+    let mut total = 0_u64;
     for path in paths {
-        total += size(path).await;
+        total = total.saturating_add(size(path).await);
     }
     total
 }
