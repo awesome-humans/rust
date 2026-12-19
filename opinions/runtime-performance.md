@@ -163,11 +163,11 @@ These stable items replace an older trick. For integer `format_into` in place of
 | Use                                                   | Release | Instead of                                                   | Source                                                                                  |
 | ----------------------------------------------------- | ------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
 | `std::hint::assert_unchecked`                         | 1.81    | `if !cond { unreachable_unchecked() }`                       | [Rust Blog: Announcing Rust 1.81.0](https://blog.rust-lang.org/2024/09/05/Rust-1.81.0/) |
-| `std::hint::select_unpredictable`                     | 1.88    | An `if` on unpredictable data                                | [Rust Blog: Announcing Rust 1.88.0](https://blog.rust-lang.org/2025/06/26/Rust-1.88.0/) |
+| `std::hint::select_unpredictable`                     | 1.88    | An `if` that picks one of two values on unpredictable data   | [Rust Blog: Announcing Rust 1.88.0](https://blog.rust-lang.org/2025/06/26/Rust-1.88.0/) |
 | `std::hint::cold_path`                                | 1.95    | A `#[cold]` helper called only to mark a branch              | [Rust Blog: Announcing Rust 1.95.0](https://blog.rust-lang.org/2026/04/16/Rust-1.95.0/) |
 | `f32::algebraic_add`, and the other algebraic methods | 1.98    | A strict left-to-right float sum, which blocks vectorisation | [Rust Blog: Announcing Rust 1.98.0](https://blog.rust-lang.org/2026/08/20/Rust-1.98.0/) |
 
-The algebraic methods are non-deterministic, because the compiler might optimise each call differently.
+`select_unpredictable` takes both values as arguments, so it evaluates both whatever the condition ([`std::hint::select_unpredictable`](https://doc.rust-lang.org/std/hint/fn.select_unpredictable.html)). Use it only where each value is safe and cheap to compute either way, never in place of `if x == 0 { 0 } else { 10 / x }`, which would then divide by zero. The algebraic methods are non-deterministic, because the compiler might optimise each call differently.
 
 ## Coming next
 
