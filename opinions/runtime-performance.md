@@ -26,7 +26,7 @@ Compile times and linkers are in [project-structure.md](project-structure.md#wor
 - **Size a benchmark's input so one run takes about 300 milliseconds.** Under about 10 milliseconds, fixed costs distort the result ([Alex Kladov: Benchmark In Milliseconds](https://matklad.github.io/2026/10/05/benchmark-milliseconds.html)).
 - **Read a benchmark's input at run time, and print or hash its result,** so the compiler can't constant-fold or delete the work ([Alex Kladov: Do Not Optimize Away](https://matklad.github.io/2025/12/09/do-not-optimize-away.html)).
 
-The built-in `#[bench]` is nightly-only, so a micro-benchmark on stable needs a harness crate. Timing a whole program needs none. `nnethercote` lists Criterion and Divan for micro-benchmarks, Gungraun for instruction counts, and hyperfine for whole programs, without ranking them ([The Rust Performance Book: Benchmarking](https://nnethercote.github.io/perf-book/benchmarking.html)). No roster source chooses between Criterion and Divan, so this opinion doesn't either.
+The built-in `#[bench]` is nightly-only, so a micro-benchmark on stable needs a harness crate. Timing a whole program needs no harness crate: time the release binary from the command line. `nnethercote` lists Criterion and Divan for micro-benchmarks, Gungraun for instruction counts, and hyperfine for whole programs, without ranking them ([The Rust Performance Book: Benchmarking](https://nnethercote.github.io/perf-book/benchmarking.html)). No roster source chooses between Criterion and Divan, so this opinion doesn't either.
 
 ### Release profile
 
