@@ -196,6 +196,78 @@ A workspace that warns on `clippy::pedantic` gets `large_futures` and `unused_as
 | Recursive `async fn` behind indirection | 1.77    | A helper crate                                                           |
 | Async closures and `AsyncFn*` bounds    | 1.85    | `\|\| async move { … }` and `Fn() -> impl Future` bounds                 |
 
+**Pin a future for a `select!` loop with `std::pin::pin!`.** The macro pins the value "anonymously captured in local state", the future's own state inside an `async fn`, and works like `tokio::pin!` ([Rust Blog: Announcing Rust 1.68.0](https://blog.rust-lang.org/2023/03/09/Rust-1.68.0/)). Before, with a heap allocation:
+
+```rust
+let mut deadline = Box::pin(tokio::time::sleep(Duration::from_secs(1)));
+```
+
+After:
+
+```rust
+use std::time::Duration;
+
+use tokio::sync::mpsc;
+
+pub async fn drain(rx: &mut mpsc::Receiver<u32>) -> u32 {
+    let mut total = 0;
+    let mut deadline = std::pin::pin!(tokio::time::sleep(Duration::from_secs(1)));
+    loop {
+        tokio::select! {
+            () = &mut deadline => break,
+            message = rx.recv() => match message {
+                Some(n) => total += n,
+                None => break,
+            },
+        }
+    }
+    total
+}
+```
+
+**Take an async callback as `AsyncFn`, not as `Fn` with a second type parameter for its future.** The future of `|| async {}` "is not able to borrow from the closure captures, but this does work with async closures" ([Rust Blog: Announcing Rust 1.85.0 and Rust 2024](https://blog.rust-lang.org/2025/02/20/Rust-1.85.0/)), and the same holds for the closure's arguments. Before, the callback takes an owned path, because its future can't borrow one:
+
+```rust
+use std::path::{Path, PathBuf};
+
+pub async fn total_size<F, Fut>(paths: &[&Path], size: F) -> u64
+where
+    F: Fn(PathBuf) -> Fut,
+    Fut: Future<Output = u64>,
+{
+    let mut total = 0;
+    for path in paths {
+        total += size(path.to_path_buf()).await;
+    }
+    total
+}
+```
+
+After, one bound, and the callback borrows the path:
+
+```rust
+use std::path::Path;
+
+pub async fn total_size<F>(paths: &[&Path], size: F) -> u64
+where
+    F: AsyncFn(&Path) -> u64,
+{
+    let mut total = 0;
+    for path in paths {
+        total += size(path).await;
+    }
+    total
+}
+
+pub async fn name_lengths(paths: &[&Path]) -> u64 {
+    total_size(paths, async |path: &Path| path.as_os_str().len() as u64).await
+}
+```
+
+The `select!` example needs `tokio` with the `macros`, `sync`, and `time` features.
+
+<!-- Verified: both after-examples, and the before-example with its caller, pass CARGO_BUILD_WARNINGS=deny cargo check and cargo clippy with clippy::pedantic, on Rust 1.100.0 with tokio 1.54.2. The before-example with `F: Fn(&Path) -> Fut` and a borrowing `async move` closure fails with "lifetime may not live long enough" (2026-12-19) -->
+
 A recursive `async fn` needs no helper crate since 1.77: box the recursive call, as in `Box::pin(recurse()).await`.
 
 - **In a public trait, declare a `Send` variant with `#[trait_variant::make(SendName: Send)]`,** or write `fn f(&self) -> impl Future<Output = T> + Send`. A caller can't require `Send` of a bare `async fn` in a trait, so rustc's [`async_fn_in_trait`](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#async-fn-in-trait) lint warns on one in a public trait. The announcement: "We recommend using the `trait_variant::make` proc macro to let your users choose" ([Rust Blog: Announcing `async fn` and return-position `impl Trait` in traits](https://blog.rust-lang.org/2023/12/21/async-fn-rpit-in-traits/)). `trait-variant` is at 0.1.3, from the rust-lang organisation.
