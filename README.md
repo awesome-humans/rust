@@ -41,6 +41,7 @@ To read the opinions and templates, browse them at [awesome-humans.net](https://
 
 - **[Error handling](opinions/error-handling.md):** concrete library errors, `anyhow` in applications, `Display` and `source()`, panics, and the documentation lints
 - **[Project structure](opinions/project-structure.md):** workspace layout, the shared manifest tables, the toolchain pin and `rust-version`, `xtask`, and `Cargo.lock`
+- **[Runtime performance](opinions/runtime-performance.md):** measuring, the release profile, profiling, allocation, hashing and the global allocator, and inlining
 - **[Rust](opinions/rust.md):** edition 2024, the stable features that replace older idioms, the lints that enforce them, and panics
 - **[Testing](opinions/testing.md):** cargo-nextest, test layout, property and snapshot tests, doctests, and the test lints
 
@@ -88,6 +89,7 @@ In this repository, each house opinion is a marked block beside the sourced text
 ├── opinions/                 ← the opinions, one topic per file, code examples as needed
 │   ├── error-handling.md
 │   ├── project-structure.md
+│   ├── runtime-performance.md
 │   ├── rust.md
 │   └── testing.md
 ├── research/                 ← saved research topics (staging: promote or discard)

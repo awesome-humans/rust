@@ -1,4 +1,4 @@
-# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-05 | sources: corrode, matklad, rust-docs
+# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-18 | sources: corrode, matklad, nnethercote, rust-docs
 # The workspace root. Copy it to the repository root, and create each crate with
 # `cargo new crates/<name>`, which inherits these settings with `edition.workspace = true` and
 # `[lints] workspace = true` (opinions/project-structure.md, opinions/rust.md).
@@ -48,3 +48,11 @@ manual_let_else = "warn"
 missing_errors_doc = "warn"
 missing_panics_doc = "warn"
 should_panic_without_expect = "warn"
+
+# For a workspace that ships a binary: one codegen unit and fat LTO give faster code for a slower
+# release build (opinions/runtime-performance.md). Delete both keys in a library-only workspace,
+# where no binary gains. While you profile, add `debug = "line-tables-only"`, and take it out
+# after. Leave `panic` at its default, "unwind" (opinions/error-handling.md).
+[profile.release]
+codegen-units = 1
+lto = "fat"
