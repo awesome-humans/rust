@@ -1,6 +1,6 @@
 ---
 name: review-opinions
-description: Check this repository's own opinions and templates for accuracy, and report findings with severity. The checks are whether each cited page still says what the opinion or template claims, including quotes, numbers, and versions; whether the opinions, code samples, and templates agree with each other; and whether each opinion gives one recommendation that can be applied mechanically. Use on a periodic cadence, before a new edition's refresh, or when asked whether the opinions are valid, accurate, or still supported by their sources.
+description: Check this repository's own opinions and templates for accuracy, and report findings with severity. The checks are whether each cited page still says what the opinion or template claims, including quotes, numbers, and versions; whether the opinions, code samples, and templates agree with each other; whether each opinion gives one recommendation that can be applied mechanically; and whether each opinion's sentences follow the shared writing style's rules for sentences a reader can misread. Use on a periodic cadence, before a new edition's refresh, or when asked whether the opinions are valid, accurate, or still supported by their sources.
 license: See repository LICENSE
 compatibility: Requires git and internet access; a Rust toolchain needed to compile code samples
 metadata:
@@ -27,6 +27,7 @@ Other checks cover the rest, so don't repeat them:
 | **A cited page supports the claim it's cited for**                            | **This skill**                       |
 | **Opinions, samples, and templates agree with each other**                    | **This skill**                       |
 | **An opinion gives one recommendation, precise enough to apply mechanically** | **This skill**                       |
+| **An opinion's sentences follow Writing style: Sentences**                    | **This skill**                       |
 
 A link that loads doesn't prove a claim. lychee passes a page that has moved to a landing page, and it accepts the 403 and 429 responses that bot-blocking hosts return, so nobody saw the page. Only reading it shows whether it still says what the opinion claims.
 
