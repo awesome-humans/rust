@@ -83,7 +83,7 @@ Renovate doesn't close this gap. Its `constraintsFiltering` defaults to `none`, 
 
 **Close a Renovate pull request whose new version needs a newer Rust than `rust-version`, and take the version when you next raise `rust-version`, unless the new version fixes a RustSec advisory.** The MSRV check fails on it: probed with cargo-hack 0.6.48 on 2026-12-18, a path dependency with `rust-version = "1.100"` stopped `cargo hack check --rust-version --locked` on 1.99 with "requires rustc 1.100". A closed pull request tells Renovate you don't want that version, and it opens a new one only for a later release ([Renovate: Pull Requests](https://docs.renovatebot.com/key-concepts/pull-requests/)). The latest-dependencies job keeps testing the newer release in the meantime. For when to raise `rust-version`, see [project-structure.md: Toolchain and `rust-version`](project-structure.md#toolchain-and-rust-version).
 
-This rule doesn't decide an update that fixes a RustSec advisory. `security.md` will cover it, and isn't written yet. Until it is, decide whether to merge or close such a pull request with the lead in [research/ci.md: Dependency advisories](../research/ci.md#dependency-advisories).
+This rule doesn't decide an update that fixes a RustSec advisory. `security.md` will cover it, and isn't written yet. Until it is, decide whether to merge or close such a pull request with the lead in [research/ci.md: Dependency advisories](../research/ci.md#dependency-advisories). **Review by 2027-06-19.**
 
 ### Checks
 
