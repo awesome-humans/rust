@@ -29,7 +29,7 @@ Design a library's public API so you can add to it in a minor release: follow th
 | Remove a Cargo feature                                                                    | Major             | [`cargo-feature-remove`](https://doc.rust-lang.org/cargo/reference/semver.html#cargo-feature-remove)                                       |
 | Remove an optional dependency                                                             | Possibly breaking | [`cargo-remove-opt-dep`](https://doc.rust-lang.org/cargo/reference/semver.html#cargo-remove-opt-dep)                                       |
 
-For a `0.y.z` release, a change in `y` counts as major and a change in `z` as minor. Every `0.0.z` release is major.
+From 1.0, a change in `x` of `x.y.z` is major and a change in `y` is minor. Before 1.0, Cargo's default caret matching, which a plain version in `[dependencies]` uses, shifts that rule one place right: in `0.y.z`, a change in `y` is major and a change in `z` is minor. In `0.0.z`, every release is major. A requirement of `0.0.3` matches only 0.0.3, so callers don't get 0.0.4 until they change it ([The Cargo Book: Caret requirements](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#caret-requirements)).
 
 - **In a tuple struct, add or remove a private field only after the last public one.** A field before a public field shifts its index: `pub struct Tuple(pub u8, u8)` to `Tuple(u8, pub u8, u8)` breaks every caller's `.0` with [E0616](https://doc.rust-lang.org/error_codes/E0616.html), so that change is major.
   <!-- Verified: the change above failed a second crate's `.0` with E0616, on rustc 1.100.0 (2026-12-19) -->
