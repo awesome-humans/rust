@@ -4,9 +4,9 @@ last-reviewed: 2026-10-19
 sources: [anssi-rust, rust-docs]
 ---
 
-# CI: workflow hardening, the job layout, the documentation check, and advisories
+# CI: workflow hardening, the job layout, the documentation check, updates that need a newer Rust, and advisories
 
-`resolve-research` promoted most of this topic into [opinions/ci.md](../opinions/ci.md) on 2026-12-18: the pinned toolchain, `CARGO_BUILD_WARNINGS=deny`, `--locked` and dependency updates, the four checks, MSRV, caching, and the merge queue. Four parts are blocked, and each one says what it's waiting for. A workflow template waits on the first two: it has to pin its actions and lay out its jobs. The findings below are from the 2026-10-19 scan, and weren't checked again except where a date says so.
+`resolve-research` promoted most of this topic into [opinions/ci.md](../opinions/ci.md) on 2026-12-18: the pinned toolchain, `CARGO_BUILD_WARNINGS=deny`, `--locked` and dependency updates, the four checks, MSRV, caching, and the merge queue. Five parts are blocked, and each one says what it's waiting for. A workflow template waits on the first two: it has to pin its actions and lay out its jobs. The findings below are from the 2026-10-19 scan, and weren't checked again except where a date says so.
 
 ## Workflow hardening
 
@@ -47,6 +47,15 @@ This repository runs the format check in two places, and both need checking agai
 - **Watch-list `ms-rust-guidelines`:** M-STATIC-VERIFICATION names Clippy, rustfmt, `cargo-audit`, `cargo-hack`, `cargo-udeps`, and Miri "as part of check-in gates" ([Microsoft: Pragmatic Rust Guidelines](https://microsoft.github.io/rust-guidelines/)). It doesn't say how to wire them into CI.
 - **Unvetted `jonhoo/rust-ci-conf`** (Jon Gjengset, watch-list for his book, last commit 2026-08-02): five workflows, with Clippy on stable and beta, `cargo hack --feature-powerset check`, an MSRV job, `-Zminimal-versions` on nightly, a daily `cargo update` job on beta, and sanitizers, Miri, and `loom` in a nightly safety workflow. Its feature-powerset check has no citable source here, and belongs with `api-design.md`.
 
+## A Renovate update that needs a newer Rust
+
+**Waiting for:** a roster source that says what to do with a dependency update that the MSRV check fails.
+
+[opinions/ci.md: Lockfile and dependency updates](../opinions/ci.md#lockfile-and-dependency-updates) shows that such an update can't merge until `rust-version` rises. The `ci` promotion drafted the rule below, and a review found that only references support it:
+
+- **Close the pull request, and take the version when you next raise `rust-version`.** A closed pull request tells Renovate you don't want that version, and it opens a new one only for a later release ([Renovate: Pull Requests](https://docs.renovatebot.com/key-concepts/pull-requests/), checked 2026-12-18). That's a reference fact about Renovate, not a reason to close rather than leave the pull request open.
+- **The Cargo Book doesn't decide it.** Its Rust version page says that when the support policy no longer needs a Rust version, "you can update `rust-version` immediately or when needed", and says nothing about deferring an update ([The Cargo Book: Rust version](https://doc.rust-lang.org/cargo/reference/rust-version.html#update-timeline), rust-lang/cargo `27b02cc`, read 2026-12-19).
+
 ## Dependency advisories
 
 **Waiting for:** `research/security.md`, in [rust#29](https://github.com/awesome-humans/rust/pull/29), to merge and be resolved. It chooses between `cargo-audit` and `cargo-deny`, and their configuration. Then `ci.md` names the job and links `security.md`.
@@ -55,7 +64,7 @@ This repository runs the format check in two places, and both need checking agai
 
 ### Lead: an advisory fix that needs a newer Rust
 
-`opinions/ci.md` says to close a Renovate pull request whose new version needs a newer Rust than `rust-version`, and leaves out an update that fixes a RustSec advisory. A review of the `ci` promotion drafted the rule below, and it waits for `security.md` with the rest of this section. Nothing here supports it beyond the citations it names.
+[A Renovate update that needs a newer Rust](#a-renovate-update-that-needs-a-newer-rust) drafts closing a Renovate pull request whose new version needs a newer Rust than `rust-version`, and leaves out an update that fixes a RustSec advisory. A review of the `ci` promotion drafted the rule below, and it waits for `security.md` with the rest of this section. Nothing here supports it beyond the citations it names.
 
 - **Merge the update when the new version fixes an advisory that affects the old one, and a binary that you ship from the workspace depends on the crate.** Raise `rust-version` to the release the new version needs in the same pull request, and publish any library whose `rust-version` rises as a minor release. That shortens the support window that [opinions/project-structure.md](../opinions/project-structure.md#toolchain-and-rust-version) sets, but closing the pull request keeps the vulnerable version in the lockfile that the binary builds from. `anssi-rust` requires checking dependencies for known vulnerabilities ([ANSSI: Secure Rust Guidelines: LIBS-AUDIT](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-AUDIT)), and the Cargo Book treats raising `rust-version` as "a minor incompatibility" ([The Cargo Book: Rust version](https://doc.rust-lang.org/cargo/reference/rust-version.html#support-expectations), read 2026-12-18).
 - **Keep closing it when no shipped binary depends on the crate,** as in a workspace that only publishes libraries. The lockfile "does not affect the consumers of your package", so merging changes only what your own tests build, and a consumer still resolves the vulnerable version through the requirement in `Cargo.toml` ([The Cargo Book: FAQ](https://doc.rust-lang.org/cargo/faq.html#why-have-cargolock-in-version-control)). An `xtask` binary, which [opinions/project-structure.md](../opinions/project-structure.md#xtask) puts in every workspace, and the tests don't count as shipped.
