@@ -144,17 +144,18 @@ A task runner in front of `cargo xtask`, such as `just` or `cargo-make`, adds a 
 
 ## Coming next
 
-These are unstable on nightly as of 2026-12-05, so don't use them yet:
+These are unstable on nightly as of 2026-12-18, so don't use them yet:
 
 - Per-package feature unification (`-Zfeature-unification`, [rust-lang/cargo#14774](https://github.com/rust-lang/cargo/issues/14774)), which would replace a workspace-hack crate.
 - Public and private dependencies (`-Zpublic-dependency`, [rust-lang/rust#44663](https://github.com/rust-lang/rust/issues/44663)).
 - Path bases (`-Zpath-bases`, [rust-lang/cargo#14355](https://github.com/rust-lang/cargo/issues/14355)).
 - Single-file packages (`-Zscript`, [rust-lang/cargo#12207](https://github.com/rust-lang/cargo/issues/12207)), which could replace a small `xtask` subcommand.
+- The parallel compiler frontend, on by default on nightly since nightly-2026-11-14, with two threads. It doesn't replace a wide crate graph. With eight threads it made `cargo check` of some single crates almost three times faster, but the whole `cargo` crate graph only about 15% faster. Across a crate graph, "the CPU cores are already saturated with parallel crate compilation and LLVM" ([Rust Blog: Enabling the parallel frontend on nightly](https://blog.rust-lang.org/2026/11/16/enabling-parallel-frontend-on-nightly/)).
 
 ## Sources
 
 - **`rust-docs`:** the Cargo Book on workspaces, inheritance, lints, `rust-version`, and the lockfile, the Book on unit tests, and Clippy's `msrv`.
-- **`rust-blog`:** the release announcements for 1.64, 1.74, 1.89, 1.91, and 1.99.1, and the lockfile guidance.
+- **`rust-blog`:** the release announcements for 1.64, 1.74, 1.89, 1.91, and 1.99.1, the lockfile guidance, and the parallel frontend on nightly.
 - **`matklad`:** the flat `crates/` layout, `libs/`, the crate graph, `ARCHITECTURE.md`, one integration-test binary, and `xtask`.
 - **`corrode`:** pinning the compiler, staying current, and compile-time structure.
 - **`nnethercote`:** root-only profiles and `cargo build --timings`.
