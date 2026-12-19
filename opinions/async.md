@@ -25,7 +25,7 @@ Use async for I/O-bound concurrency only, run it on Tokio, and hold every task t
 - **Hold no lock across an `.await`.** Guard short critical sections with `std::sync::Mutex`, and give a shared I/O resource to one task behind a bounded channel instead of a `tokio::sync::Mutex`.
 - **Bound every channel and queue.**
 
-The example was checked with `tokio` 1.54.2 and `tokio-util` 0.7.20, the latest releases on 2026-12-18. Neither has an advisory in the OSV database, and nor do the other crates this opinion names: rayon 1.12.0, `trait-variant` 0.1.3, `async-trait` 0.1.92, and `futures` 0.3.34.
+The example was checked with `tokio` 1.54.2 and `tokio-util` 0.7.20, the latest releases on 2026-12-19. `tokio` 1.54.2 is past the patched version of every advisory on [RustSec: tokio](https://rustsec.org/packages/tokio.html). The [RustSec package index](https://rustsec.org/packages/) lists no advisory for `tokio-util` or for the other crates this opinion names: rayon 1.12.0, `trait-variant` 0.1.3, `async-trait` 0.1.92, and `futures` 0.3.34.
 
 ## Opinions
 
