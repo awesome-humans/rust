@@ -330,6 +330,12 @@ CodeRabbit raised one finding, that the dates should read 2026-10-18, which was 
 - **More sources than the table expects.** `corrode` supports adopting Tokio, which `tokio-blog`'s usage limit rules out, and `sunshowers`, `yoshua-wuyts`, `rust-docs`, `rust-blog`, and `tweede-golf` cover cancellation, structured concurrency, the lints, the trait features, and future size.
 - **`JoinSet` isn't named.** No roster source supports it over Tokio's other task types, so the opinion gives the ownership rule with `tokio::join!` and `TaskTracker`, and leaves `JoinSet` for a source to support.
 
+**Progress (2026-12-18, `unsafe`):** `resolve-research` promoted most of `research/unsafe.md` into `opinions/unsafe.md`, with no template change. The promotion is partial:
+
+- **`anssi-rust` claims stay in the topic.** Its roster note scopes it to `security.md`, so LANG-UNSAFE's three cases, the crate-root `#![forbid(unsafe_code)]`, and the FFI rules wait for a scope ruling. The opinion rests on `rust-docs`, `ralf-jung`, `matklad`, `corrode`, `rust-blog`, and `tweede-golf` alone.
+- **The workspace `unsafe_code` level and the three Clippy safety lints stay in the topic.** The level waits for `security.md`, which proposes the opposite, and the lints wait for a roster source.
+- **The opinion recommends two nightly tools, Miri and `cargo-careful`.** The freshness rule covers features the code uses, and the code each tool tests stays on stable.
+
 Templates, each with a first-line header comment:
 
 - `Cargo.toml`, a workspace root with `[workspace.lints]` and `[profile.release]`
