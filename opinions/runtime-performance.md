@@ -167,7 +167,7 @@ These stable items replace an older trick. For `format_into`, which replaces the
 | `std::hint::cold_path`                                | 1.95    | A `#[cold]` helper called only to mark a branch              | [Rust Blog: Announcing Rust 1.95.0](https://blog.rust-lang.org/2026/04/16/Rust-1.95.0/) |
 | `f32::algebraic_add`, and the other algebraic methods | 1.98    | A strict left-to-right float sum, which blocks vectorisation | [Rust Blog: Announcing Rust 1.98.0](https://blog.rust-lang.org/2026/08/20/Rust-1.98.0/) |
 
-`select_unpredictable` takes both values as arguments, so it evaluates both regardless of the condition ([`std::hint::select_unpredictable`](https://doc.rust-lang.org/std/hint/fn.select_unpredictable.html)). Use it only where each value is safe and cheap to compute either way, never in place of `if x == 0 { 0 } else { 10 / x }`, which would then divide by zero. The algebraic methods are non-deterministic, because the compiler might optimise each call differently.
+`select_unpredictable` takes both values as arguments, so it evaluates both regardless of the condition ([`std::hint::select_unpredictable`](https://doc.rust-lang.org/std/hint/fn.select_unpredictable.html)). Use it only where both values are safe and cheap to compute, never in place of `if x == 0 { 0 } else { 10 / x }`, which would then divide by zero. The algebraic methods are non-deterministic, because the compiler might optimise each call differently.
 
 ## Coming next
 
