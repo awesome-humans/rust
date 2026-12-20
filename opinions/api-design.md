@@ -1,7 +1,7 @@
 ---
 targets: [rust-1.100, edition-2024]
 last-reviewed: 2026-12-18
-sources: [burntsushi, corrode, predrag, rust-blog, rust-docs]
+sources: [burntsushi, corrode, matklad, predrag, rust-blog, rust-docs]
 ---
 
 # API design
@@ -113,7 +113,9 @@ The standard library shows the cost of an unsealed trait: Rust 1.94.1 removed ne
 
 <!-- Verified: an `impl Fn()` capturing an `Rc<i32>` failed a `T: Send` bound in a second crate with E0277, on rustc 1.100.0 (2026-12-18) -->
 
-**Put a concrete type in a public signature, not a generic parameter, where one type serves.** Jiff's time-zone-aware datetime is concrete, not generic over a time-zone trait, because writing it "as a concrete type without any generics is a huge win for comprehensibility", and its `TimeZone` is a closed type for the same reason ([Andrew Gallant: Jiff design](https://github.com/BurntSushi/jiff/blob/master/DESIGN.md)). For `impl Trait` in argument position, see [rust.md: Ownership and signatures](rust.md#ownership-and-signatures).
+**Put a concrete type in a public signature, not a generic parameter, where one type serves.** Jiff's time-zone-aware datetime is concrete, not generic over a time-zone trait, because writing it "as a concrete type without any generics is a huge win for comprehensibility", and its `TimeZone` is a closed type for the same reason ([Andrew Gallant: Jiff design](https://github.com/BurntSushi/jiff/blob/master/DESIGN.md)). `corrode` gives the same order for traits: "Write the code concretely first", and look for a shared trait only once you find yourself "copying similar implementations across different types" ([Matthias Endler: Thinking in Traits](https://corrode.dev/blog/thinking-in-traits/)). For `impl Trait` in argument position, see [rust.md: Ownership and signatures](rust.md#ownership-and-signatures).
+
+**Share code between two public functions through a private helper, not by having one call the other.** A public function that another one calls tends to "grow optional parameters that should never be set by the user", and that can happen after the code was first shared. A private helper takes those parameters instead, so changing its signature is "a cheap, local change". The exception is a shortcut, a public function that only chains other public calls, which calls no private function at all ([Alex Kladov: Avoid Public Functions Calling Other Public Functions](https://matklad.github.io/2026/10/29/pub-calls-pub.html)).
 
 **Shape the public paths with `pub use`, and re-export a dependency's items that your API exposes.** The Book says re-exports "make a public structure that's different from your private structure" ([The Rust Programming Language: Publishing a Crate to Crates.io](https://doc.rust-lang.org/book/ch14-02-publishing-to-crates-io.html)).
 
@@ -151,6 +153,7 @@ These are unstable on nightly as of 2026-12-18, so don't use them yet:
 
 - **`rust-docs`:** the Cargo Book on SemVer compatibility and features, the Rustonomicon on `Send` and `Sync`, the Reference on `impl Trait` captures, the Book and the rustdoc book on documentation, the rustc lint listing, and Clippy's lint list and configuration.
 - **`predrag`:** auto traits as API, glob-import breakage, `dep:` in a published crate, and sealed traits.
-- **`corrode`:** `#[non_exhaustive]` and closed sets, options structs, and signatures.
+- **`corrode`:** `#[non_exhaustive]` and closed sets, options structs, signatures, and writing code concretely before adding a trait.
 - **`burntsushi`:** a concrete type in place of a generic parameter, from Jiff's design.
+- **`matklad`:** sharing code between public functions through a private helper.
 - **`rust-blog`:** the 1.94.1 announcement on the unsealed `OpenOptionsExt`.
