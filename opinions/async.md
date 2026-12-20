@@ -58,7 +58,7 @@ Move a long computation off the runtime, as the table says, instead of adding `y
 
 ### Task ownership and shutdown
 
-**Give every spawned task an owner that outlives it.** `yoshua-wuyts` defines structured concurrency as a program whose structure "is guaranteed to be a tree regardless of how much concurrency is going on internally", so that "When a function returns, you know it is done doing work". A task with no parent is a "dangling task" ([Yoshua Wuyts: Tree-Structured Concurrency](https://blog.yoshuawuyts.com/tree-structured-concurrency/)). Tokio's `spawn` makes one easily: "A `JoinHandle` _detaches_ the associated task when it is dropped" ([`JoinHandle`](https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinHandle.html)).
+**Give every spawned task an owner that outlives it.** `yoshua-wuyts` defines structured concurrency as a program whose structure "is guaranteed to be a tree regardless of how much concurrency is going on internally", so that "When a function returns, you know it is done doing work". A task with no parent is a "dangling task" ([Yoshua Wuyts: Tree-Structured Concurrency](https://blog.yoshuawuyts.com/tree-structured-concurrency/)). Tokio's `spawn` leaves a dangling task whenever its handle is dropped: "A `JoinHandle` _detaches_ the associated task when it is dropped" ([`JoinHandle`](https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinHandle.html)).
 
 - **Join a fixed set of futures in one task with `tokio::join!` or `try_join!`,** instead of spawning a task for each. `yoshua-wuyts` argues that tasks are "a poor fit for non-parallel concurrent execution" ([Yoshua Wuyts: Tasks are the wrong abstraction](https://blog.yoshuawuyts.com/tasks-are-the-wrong-abstraction/)). Joined futures can borrow, and they're cancelled with the task.
 - **Spawn a task that must finish before shutdown on a `tokio_util::task::TaskTracker`,** and stop it with a `tokio_util::sync::CancellationToken`. "Dropping a `TaskTracker` does not abort the tasks" ([`TaskTracker`](https://docs.rs/tokio-util/0.7.20/tokio_util/task/task_tracker/struct.TaskTracker.html)), so a tracked task survives its caller's cancellation. Shut down in the Tokio guide's three steps ([Tokio: Graceful Shutdown](https://tokio.rs/tokio/topics/shutdown)):
@@ -188,15 +188,15 @@ A workspace that warns on `clippy::pedantic` gets `large_futures` and `unused_as
 
 **Use the language feature in the left column instead of the older idiom on its right.** Each row is from the release announcement of the version shown, on the [Rust Blog](https://blog.rust-lang.org/).
 
-| Use                                     | Release | Instead of                                                               |
-| --------------------------------------- | ------- | ------------------------------------------------------------------------ |
-| `IntoFuture`                            | 1.64    | A `send()` call at the end of a builder before `.await`                  |
-| `std::pin::pin!`                        | 1.68    | `Box::pin` or `tokio::pin!` to pin a future on the stack for a `select!` |
-| `async fn` and RPITIT in traits         | 1.75    | `#[async_trait]`, for a trait used with static dispatch                  |
-| Recursive `async fn` behind indirection | 1.77    | A helper crate                                                           |
-| Async closures and `AsyncFn*` bounds    | 1.85    | `\|\| async move { … }` and `Fn() -> impl Future` bounds                 |
+| Use                                     | Release | Instead of                                                                    |
+| --------------------------------------- | ------- | ----------------------------------------------------------------------------- |
+| `IntoFuture`                            | 1.64    | A `send()` call at the end of a builder before `.await`                       |
+| `std::pin::pin!`                        | 1.68    | `Box::pin`, which allocates, or `tokio::pin!` to pin a future for a `select!` |
+| `async fn` and RPITIT in traits         | 1.75    | `#[async_trait]`, for a trait used with static dispatch                       |
+| Recursive `async fn` behind indirection | 1.77    | A helper crate                                                                |
+| Async closures and `AsyncFn*` bounds    | 1.85    | `\|\| async move { … }` and `Fn() -> impl Future` bounds                      |
 
-**Pin a future for a `select!` loop with `std::pin::pin!`.** The macro pins the value "anonymously captured in local state", the future's own state inside an `async fn`, and works like `tokio::pin!` ([Rust Blog: Announcing Rust 1.68.0](https://blog.rust-lang.org/2023/03/09/Rust-1.68.0/)). Before, with a heap allocation. This is a fragment: it replaces the `pin!` line in the example after it, which has the `Duration` import and the function around it.
+**Pin a future for a `select!` loop with `std::pin::pin!`.** The macro pins a value "anonymously captured in local state", which inside an `async fn` is the future's own state, so it doesn't allocate. It works like `tokio::pin!` ([Rust Blog: Announcing Rust 1.68.0](https://blog.rust-lang.org/2023/03/09/Rust-1.68.0/)). Before, `Box::pin` allocates on the heap. This line is a fragment: it replaces the `pin!` line in the next example, which has the `Duration` import and the function around it.
 
 ```rust
 let mut deadline = Box::pin(tokio::time::sleep(Duration::from_secs(1)));
@@ -259,16 +259,19 @@ where
     total
 }
 
-pub async fn name_lengths(paths: &[&Path]) -> u64 {
-    total_size(paths, async |path: &Path| path.as_os_str().len() as u64).await
+pub async fn file_sizes(paths: &[&Path]) -> u64 {
+    total_size(paths, async |path: &Path| {
+        tokio::fs::metadata(path).await.map_or(0, |m| m.len())
+    })
+    .await
 }
 ```
 
-The `select!` example needs `tokio` with the `macros`, `sync`, and `time` features.
+The `select!` example needs `tokio` with the `macros`, `sync`, and `time` features, and the `AsyncFn` example needs its `fs` feature.
 
-<!-- Verified: both after-examples, the `Box::pin` fragment inside a function that imports `Duration`, and the `AsyncFn` before-example with its caller, pass CARGO_BUILD_WARNINGS=deny cargo check and cargo clippy with clippy::pedantic, on Rust 1.100.0 with tokio 1.54.2. The before-example with `F: Fn(&Path) -> Fut` and a borrowing `async move` closure fails with "lifetime may not live long enough" (2026-12-19) -->
+<!-- Verified: both after-examples, the `Box::pin` fragment inside a function that imports `Duration`, and the `AsyncFn` before-example with its caller, pass CARGO_BUILD_WARNINGS=deny cargo check and cargo clippy with clippy::pedantic, on Rust 1.100.0 with tokio 1.54.2. The before-example with `F: Fn(&Path) -> Fut` and a borrowing `async move` closure fails with "lifetime may not live long enough" (2026-12-20) -->
 
-A recursive `async fn` needs no helper crate since 1.77: box the recursive call, as in `Box::pin(recurse()).await`.
+A recursive `async fn` hasn't needed a helper crate since 1.77: box the recursive call, as in `Box::pin(recurse()).await`.
 
 - **In a public trait, declare a `Send` variant with `#[trait_variant::make(SendName: Send)]`,** or write `fn f(&self) -> impl Future<Output = T> + Send`. A caller can't require `Send` of a bare `async fn` in a trait, so rustc's [`async_fn_in_trait`](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#async-fn-in-trait) lint warns on one in a public trait. The announcement: "We recommend using the `trait_variant::make` proc macro to let your users choose" ([Rust Blog: Announcing `async fn` and return-position `impl Trait` in traits](https://blog.rust-lang.org/2023/12/21/async-fn-rpit-in-traits/)). `trait-variant` is at 0.1.3, from the rust-lang organisation.
 - **Keep `async-trait` for a trait you use as `dyn`.** Traits with an `async fn` "are not object-safe" (the same announcement), until the `async fn` in `dyn` traits item in [Coming next](#coming-next) reaches stable.
