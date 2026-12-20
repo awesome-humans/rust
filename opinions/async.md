@@ -225,7 +225,7 @@ pub async fn drain(rx: &mut mpsc::Receiver<u32>) -> u64 {
 }
 ```
 
-**Take an async callback as `AsyncFn`, not as `Fn` with a second type parameter for its future.** The future of `|| async {}` "is not able to borrow from the closure captures, but this does work with async closures" ([Rust Blog: Announcing Rust 1.85.0 and Rust 2024](https://blog.rust-lang.org/2025/02/20/Rust-1.85.0/)), and the same holds for the closure's arguments. Before, the callback takes an owned path, because its future can't borrow one, so the loop passes it `path.to_path_buf()`. This is a fragment: it replaces the signature of `total_size` in the next example.
+**Take an async callback as `AsyncFn`, not as `Fn` with a second type parameter for its future.** The future of `|| async {}` "is not able to borrow from the closure captures, but this does work with async closures" ([Rust Blog: Announcing Rust 1.85.0 and Rust 2024](https://blog.rust-lang.org/2025/02/20/Rust-1.85.0/)), and the same holds for the closure's arguments. Before, the callback takes an owned path, because its future can't borrow one. This is a fragment, the old signature alone: around it, the file imports `PathBuf`, the loop calls `size(path.to_path_buf())`, and a caller passes `|path: PathBuf| async move { … }`.
 
 ```rust
 pub async fn total_size<F, Fut>(paths: &[&Path], size: F) -> io::Result<u64>
@@ -265,7 +265,7 @@ pub async fn file_sizes(paths: &[&Path]) -> io::Result<u64> {
 
 The `select!` example needs `tokio` with the `macros`, `sync`, and `time` features, and the `AsyncFn` example needs its `fs` feature.
 
-<!-- Verified: both after-examples, the `Box::pin` fragment inside a function that imports `Duration`, and the `AsyncFn` before-signature inside a full `total_size` with a caller, pass CARGO_BUILD_WARNINGS=deny cargo check and cargo clippy with clippy::pedantic, on Rust 1.100.0 with tokio 1.54.2. The before-example with `F: Fn(&Path) -> Fut` and a borrowing `async move` closure fails with "lifetime may not live long enough" (2026-12-20) -->
+<!-- Verified: both after-examples, the `Box::pin` fragment inside a function that imports `Duration`, and the `AsyncFn` before-signature inside a full `total_size` that imports `PathBuf`, calls `size(path.to_path_buf())`, and has a caller that passes `|path: PathBuf| async move { … }`, pass CARGO_BUILD_WARNINGS=deny cargo check and cargo clippy with clippy::pedantic, on Rust 1.100.0 with tokio 1.54.2. The before-example with `F: Fn(&Path) -> Fut` and a borrowing `async move` closure fails with "lifetime may not live long enough" (2026-12-20) -->
 
 A recursive `async fn` hasn't needed a helper crate since 1.77: box the recursive call, as in `Box::pin(recurse()).await`.
 
