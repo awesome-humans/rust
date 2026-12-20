@@ -8,7 +8,7 @@ sources: [anssi-rust, corrode, matklad, rust-blog, rust-docs]
 
 Run CI on the toolchain that `rust-toolchain.toml` pins, deny warnings with `CARGO_BUILD_WARNINGS=deny`, pass `--locked` to every Cargo command that resolves dependencies, cache dependencies with `Swatinem/rust-cache`, and merge only through a merge queue.
 
-**This opinion doesn't cover workflow security yet:** how to reference a third-party action such as `Swatinem/rust-cache` or `taiki-e/install-action`, what permissions the `GITHUB_TOKEN` gets, and whether `actions/checkout` keeps its credentials. No roster source covers them, so the missing rules don't mean any reference or permission is safe. Each action you add runs with your workflow's secrets. When `tj-actions/changed-files` was compromised (CVE-2025-30066), CISA told projects to audit every workflow that ran any version of it from 2025-03-12 to 2025-03-15, and to rotate the secrets it exposed ([CISA: Supply Chain Compromise of Third-Party GitHub Action](https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-github-action-cve-2025-30066)).
+**This opinion doesn't cover workflow security yet:** how to reference a third-party action such as `Swatinem/rust-cache` or `taiki-e/install-action`, what permissions the `GITHUB_TOKEN` gets, and whether `actions/checkout` keeps its credentials. No roster source covers them, so the missing rules don't mean any reference or permission is safe. Each action you add runs with your workflow's secrets. When `tj-actions/changed-files` was compromised (CVE-2025-30066), CISA told projects to audit every workflow that ran any version of it from 2025-03-12 to 2025-03-15, and to rotate the secrets it exposed ([CISA: Supply Chain Compromise of Third-Party GitHub Action](https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-github-action-cve-2025-30066)). The [research/ci.md: Workflow hardening](../research/ci.md#workflow-hardening) lead covers these until a roster source or a house opinion settles them. **Review by 2027-06-19.**
 
 ## Opinions
 
@@ -25,7 +25,7 @@ Run CI on the toolchain that `rust-toolchain.toml` pins, deny warnings with `CAR
 - **Keep beta and nightly out of the required jobs.** `anssi-rust` requires that development "MUST be done using a fully stable toolchain" ([ANSSI: Secure Rust Guidelines: DENV-STABLE](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-STABLE)). The Clippy book suggests a nightly Clippy job only to report false positives back to Clippy ([Clippy Documentation: Continuous Integration](https://doc.rust-lang.org/clippy/continuous_integration/index.html)). A Miri job is the exception, because Miri runs only on nightly. For that job, see `unsafe.md`, which isn't written yet.
 - **Run Clippy from the toolchain that builds the crate.** The Clippy book recommends "Clippy from the same toolchain, that you use for compiling your crate" ([Clippy Documentation: Continuous Integration](https://doc.rust-lang.org/clippy/continuous_integration/index.html)). The pin's `components = ["clippy", "rustfmt"]` gives you both.
 
-`dtolnay/rust-toolchain` chooses the toolchain from the Git ref you use the action at, not from `rust-toolchain.toml`, so it duplicates the pin ([dtolnay/rust-toolchain: README](https://github.com/dtolnay/rust-toolchain)).
+`dtolnay/rust-toolchain` chooses the toolchain from the Git ref in its `uses:` line, such as `@stable` or `@1.100.0`, not from `rust-toolchain.toml`, so it duplicates the pin ([dtolnay/rust-toolchain: README](https://github.com/dtolnay/rust-toolchain)).
 
 ### Warnings
 
@@ -36,7 +36,7 @@ env:
   CARGO_BUILD_WARNINGS: deny
 ```
 
-`build.warnings` has been stable since Rust 1.97.0 ([Rust Blog: Announcing Rust 1.97.0](https://blog.rust-lang.org/2026/07/09/Rust-1.97.0/#cargo-support-for-denying-warnings)). It denies only lint warnings in the packages you build. Pass `--keep-going` to see the warnings in every crate instead of stopping at the first that has any ([The Cargo Book: Configuration](https://doc.rust-lang.org/cargo/reference/config.html#buildwarnings)).
+`build.warnings` has been stable since Rust 1.97.0 ([Rust Blog: Announcing Rust 1.97.0](https://blog.rust-lang.org/2026/07/09/Rust-1.97.0/#cargo-support-for-denying-warnings)). It denies only lint warnings in the packages you build. To see the warnings in every crate, instead of stopping at the first crate that has any, pass `--keep-going` ([The Cargo Book: Configuration](https://doc.rust-lang.org/cargo/reference/config.html#buildwarnings)).
 
 Probed on Rust 1.100.0 on 2026-12-18:
 
@@ -72,7 +72,7 @@ Each update pull request runs the full CI on the new `Cargo.lock`. Where `rust-v
 | `env`               | `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: allow`                         |
 | Steps               | `cargo update --verbose`, then the build and the tests, without `--locked` |
 
-Renovate doesn't close this gap. Its `constraintsFiltering` defaults to `none`, so it offers a direct dependency's newest release whatever its `rust-version`, and installs it with `cargo update --package <name>@<locked> --precise <new>` ([Renovate: Configuration Options](https://docs.renovatebot.com/configuration-options/#constraintsfiltering)). It updates a transitive dependency only through lock file maintenance, which runs a plain `cargo update` ([renovatebot/renovate: `lib/modules/manager/cargo/artifacts.ts`](https://github.com/renovatebot/renovate/blob/main/lib/modules/manager/cargo/artifacts.ts)). Probed on Rust 1.100.0 on 2026-12-18, with `rust-version = "1.80"` and `clap = "4"`:
+Renovate doesn't close this gap. Its `constraintsFiltering` defaults to `none`, so it offers a direct dependency's newest release regardless of its `rust-version`, and installs it with `cargo update --package <name>@<locked> --precise <new>` ([Renovate: Configuration Options](https://docs.renovatebot.com/configuration-options/#constraintsfiltering)). It updates a transitive dependency only through lock file maintenance, which runs a plain `cargo update` ([renovatebot/renovate: `lib/modules/manager/cargo/artifacts.ts`](https://github.com/renovatebot/renovate/blob/main/lib/modules/manager/cargo/artifacts.ts)). Probed on Rust 1.100.0 on 2026-12-18, with `rust-version = "1.80"` and `clap = "4"`:
 
 | Command                                                                   | `clap` in `Cargo.lock`               |
 | ------------------------------------------------------------------------- | ------------------------------------ |
@@ -106,7 +106,7 @@ No roster source says yet whether to close such a pull request or leave it open 
 
 `cargo hack check --rust-version` runs `cargo check` on the toolchain that `rust-version` names, which it installs through rustup. Probed with cargo-hack 0.6.48 on 2026-12-18, a crate with `rust-version = "1.99"` ran `rustup run 1.99 cargo check --all-targets --locked` and passed. Install cargo-hack with `taiki-e/install-action`, as the Cargo Book's example does. It checks a checksum by default, and its README calls turning that off "strongly discouraged" ([taiki-e/install-action: README](https://github.com/taiki-e/install-action)).
 
-Clippy catches most of what the MSRV check would, before it runs. It reads `rust-version` as its `msrv`, and [`clippy::incompatible_msrv`](https://rust-lang.github.io/rust-clippy/stable/index.html#incompatible_msrv) warns on a newer API. With `rust-version = "1.85"` on Rust 1.100.0, `Vec::pop_if` reports "current MSRV (Minimum Supported Rust Version) is `1.85.0` but this item is stable since `1.86.0`" ([Clippy Documentation: Lint configuration](https://doc.rust-lang.org/clippy/lint_configuration.html#msrv)).
+Clippy reports some MSRV breaks before the MSRV check runs. It reads `rust-version` as its `msrv`, and [`clippy::incompatible_msrv`](https://rust-lang.github.io/rust-clippy/stable/index.html#incompatible_msrv) warns on a standard library API that's newer than it. With `rust-version = "1.85"` on Rust 1.100.0, `Vec::pop_if` reports "current MSRV (Minimum Supported Rust Version) is `1.85.0` but this item is stable since `1.86.0`" ([Clippy Documentation: Lint configuration](https://doc.rust-lang.org/clippy/lint_configuration.html#msrv)). It doesn't check a dependency's `rust-version`, so it doesn't replace the MSRV check.
 
 ### Caching
 
@@ -118,7 +118,7 @@ Clippy catches most of what the MSRV check would, before it runs. It reads `rust
 
 ### Merging
 
-**Require the CI checks in a branch ruleset, and merge through GitHub's merge queue, so every commit on `main` has passed CI.** `matklad` recommends "a merge robot which guarantees that every state of the main branch passes CI", and says it "adds pressure to keep the test suite fast and non-flaky" ([Alex Kladov: Fast Rust Builds](https://matklad.github.io/2021/09/04/fast-rust-builds.html), [How to Test](https://matklad.github.io/2021/05/31/how-to-test.html)). He names bors, which predates GitHub's merge queue. For what to do with a test that fails on `main`, see [testing.md: Test runner](testing.md#test-runner).
+**Require the CI checks in a branch ruleset, and merge through GitHub's merge queue, so every commit on `main` has passed CI.** `matklad` recommends "a merge robot which guarantees that every state of the main branch passes CI", and says it "adds pressure to keep the test suite fast and non-flaky" ([Alex Kladov: Fast Rust Builds](https://matklad.github.io/2021/09/04/fast-rust-builds.html), [How to Test](https://matklad.github.io/2021/05/31/how-to-test.html)). Both posts name bors, which predates GitHub's merge queue. For what to do with a test that fails on `main`, see [testing.md: Test runner](testing.md#test-runner).
 
 - **Add `merge_group` to each required workflow's `on:` triggers.** Without it, "status checks will not be triggered when you add a pull request to a merge queue", and the merge fails ([GitHub Docs: Managing a merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)).
 
