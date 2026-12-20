@@ -8,7 +8,7 @@ To propose a source, [suggest it for vetting](https://github.com/awesome-humans/
 
 Every awesome-humans ecosystem admits a source by the same rules, in [awesome-humans/website: Admission criteria](https://github.com/awesome-humans/website/blob/main/pages/conventions/admission-criteria.md). Read it before you vet a source or cite one. It defines the track record a source needs, the reserved `house:` prefix, the `**Discovery-only.**` and `**Corroborate.**` markings, and the references an opinion can link without vetting. This roster applies them this way:
 
-- **Independence:** `ferrous-systems`, `tokio-blog`, and `tweede-golf` each record a usage limit under [Source notes](#source-notes). `kobzol`, `predrag`, `sunshowers`, and `william-woodruff` each record a conflict, where an opinion might recommend their own crate.
+- **Independence:** `ferrous-systems`, `tokio-blog`, and `tweede-golf` each record a usage limit under [Source notes](#source-notes). `armin-ronacher`, `kobzol`, `predrag`, `sunshowers`, and `william-woodruff` each record a conflict, where an opinion might recommend their own crate.
 - **Dormancy:** `burntsushi` is admitted on documentation written in a repository.
 - **References:** A RustSec advisory also qualifies as a reference for the vulnerability it describes, and an accepted RFC in the RFC Book for the design it specifies.
 
@@ -25,12 +25,13 @@ Every awesome-humans ecosystem admits a source by the same rules, in [awesome-hu
 
 Every source here meets all four criteria. The `Since` column shows the length of each record, and any independence concern, conflict of interest, or usage limit is in the source's section under [Source notes](#source-notes).
 
-The table lists 25 sources: 14 people and 11 publications.
+The table lists 26 sources: 15 people and 11 publications.
 
 | id                  | Kind        | Source                                                                                                                                              | Focus                                                                       | Since |
 | ------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----- |
 | `alice-ryhl`        | person      | [Alice Ryhl](https://ryhl.io/blog/)                                                                                                                 | Tokio and async design, Rust for Linux, smart pointers and in-place init    | 2020  |
 | `anssi-rust`        | publication | [ANSSI: Secure Rust Guidelines](https://anssi-fr.github.io/rust-guide/)                                                                             | Secure development, `unsafe`, FFI, tooling for security-critical software   | 2018  |
+| `armin-ronacher`    | person      | [Armin Ronacher: Thoughts and Writings](https://lucumr.pocoo.org/)                                                                                  | `unsafe` and `std` pitfalls, serialization, dependencies, library design    | 2012  |
 | `awesome-rust`      | publication | [awesome-rust](https://github.com/rust-unofficial/awesome-rust)                                                                                     | Curated crate and tool list                                                 | 2014  |
 | `blessed-rs`        | publication | [Blessed.rs](https://blessed.rs/crates)                                                                                                             | Hand-picked default crates by task                                          | 2022  |
 | `burntsushi`        | person      | [Andrew Gallant: burntsushi.net](https://burntsushi.net/) and the [Jiff design documents](https://github.com/BurntSushi/jiff/blob/master/DESIGN.md) | Error handling, regex and text search internals, datetime API design        | 2014  |
@@ -137,6 +138,24 @@ Dormant: the last change beyond a fixed link is from 2024-03, and nothing since 
 - **Dormancy:** The guidelines call themselves "still in development", and nothing reflects the 2021 or 2024 edition.
 - **Use:** As a checklist for discovery. Cite the rule's current treatment in `rust-docs` or a citable source instead.
 - **Re-evaluate:** When the guidelines change again, or when `ms-rust-guidelines`, which builds on them, qualifies.
+
+### `armin-ronacher`: Citable
+
+Citable on the Rust posts, with a conflict on Armin Ronacher's own crates, `insta` among them.
+
+- **Scope:** The posts the blog tags `rust`, 30 since 2012.
+  Most posts since 2025 are on AI agents and company building, which are out of scope.
+- **Longevity:** Rust writing since [2012-10-18](https://lucumr.pocoo.org/2012/10/18/such-a-little-thing/), sparse from 2016 to 2020, then several posts a year since 2021-11.
+  The latest is from 2026-12-13.
+  Between 2025-03-27 and 2026-09-29 the only Rust-tagged post is about porting MiniJinja to Go.
+- **Depth:** ["Abolish Lock Poisoning"](https://lucumr.pocoo.org/2026/11/25/poisoning/) argues from deadlocks and outages in named projects' code.
+  ["Deser: Rethinking Rust Serialization"](https://lucumr.pocoo.org/2026/9/29/deser/) shows serde corner cases with code and the errors they produce.
+  ["MiniJinja: Learnings from Building a Template Engine in Rust"](https://lucumr.pocoo.org/2024/8/27/minijinja/) works through the engine's design decisions.
+- **Accuracy:** ["Uninitialized Memory: Unsafe Rust is Too Hard"](https://lucumr.pocoo.org/2022/1/30/unsafe-rust/) was rewritten after a reader showed its example was wrong, and says so at the top, crediting the reader.
+- **Conflict of interest:** Author of `insta`, `minijinja`, and `deser`, among other crates.
+  Never cite Armin Ronacher alone on adopting one of them, such as `insta` for snapshot tests, or `deser` over `serde`.
+- **Cite:** For how something works and where it bites.
+  Posts such as "Abolish Lock Poisoning" and "Build It Yourself" argue a position, so cite them as an argument, and never alone on a change to Rust that hasn't shipped.
 
 ### `awesome-rust`: Citable, **Discovery-only.**
 
@@ -435,6 +454,7 @@ Citable on async and effects design, from 177 posts since 2016.
 <!-- prettier-ignore -->
 | Date | Decision | Detail |
 | --- | --- | --- |
+| 2026-12-20 | Admitted `armin-ronacher` | Rust writing since 2012, latest 2026-12-13, with a correction on record. Conflict recorded: author of `insta` |
 | 2026-12-20 | Admitted `william-woodruff` | Security writing since 2015, with 8 posts in 2026. Conflict recorded: author of `zizmor`, and co-author of trusted publishing on PyPI and crates.io |
 | 2026-12-20 | Admitted `kobzol` | Writing since 2020-07, latest 2026-09, with measured compiler and build performance work. Conflict recorded: author of `cargo-pgo` and `cargo-wizard` |
 | 2026-12-18 | Harvested 2026-10-18 to 2026-12-18 (no roster change) | The first harvest, so the window starts on the roster's vetting date, as awesome-humans/rust#169 now has `harvest-sources` do. The old fallback, the newest `last-reviewed` date in `opinions/`, was 2026-12-05, from a topic promotion, and would have skipped 2026-10-18 to 2026-12-04. Updated `opinions/api-design.md` and `opinions/project-structure.md`'s Coming next |
