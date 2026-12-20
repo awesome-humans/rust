@@ -8,7 +8,7 @@ To propose a source, [suggest it for vetting](https://github.com/awesome-humans/
 
 Every awesome-humans ecosystem admits a source by the same rules, in [awesome-humans/website: Admission criteria](https://github.com/awesome-humans/website/blob/main/pages/conventions/admission-criteria.md). Read it before you vet a source or cite one. It defines the track record a source needs, the reserved `house:` prefix, the `**Discovery-only.**` and `**Corroborate.**` markings, and the references an opinion can link without vetting. This roster applies them this way:
 
-- **Independence:** `ferrous-systems`, `tokio-blog`, and `tweede-golf` each record a usage limit under [Source notes](#source-notes). `predrag` and `sunshowers` each record a conflict, where an opinion might recommend their own crate.
+- **Independence:** `ferrous-systems`, `tokio-blog`, and `tweede-golf` each record a usage limit under [Source notes](#source-notes). `kobzol`, `predrag`, and `sunshowers` each record a conflict, where an opinion might recommend their own crate.
 - **Dormancy:** `burntsushi` is admitted on documentation written in a repository.
 - **References:** A RustSec advisory also qualifies as a reference for the vulnerability it describes, and an accepted RFC in the RFC Book for the design it specifies.
 
@@ -25,7 +25,7 @@ Every awesome-humans ecosystem admits a source by the same rules, in [awesome-hu
 
 Every source here meets all four criteria. The `Since` column shows the length of each record, and any independence concern, conflict of interest, or usage limit is in the source's section under [Source notes](#source-notes).
 
-The table lists 23 sources: 12 people and 11 publications.
+The table lists 24 sources: 13 people and 11 publications.
 
 | id                  | Kind        | Source                                                                                                                                              | Focus                                                                       | Since |
 | ------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----- |
@@ -37,6 +37,7 @@ The table lists 23 sources: 12 people and 11 publications.
 | `corrode`           | person      | [Matthias Endler: corrode.dev](https://corrode.dev/blog/) and [endler.dev](https://endler.dev/)                                                     | API design, defensive programming, standard library pitfalls, compile times | 2017  |
 | `fasterthanlime`    | person      | [Amos Wenger: fasterthanli.me](https://fasterthanli.me/articles)                                                                                    | Long-form deep dives: async, networking, compilation, serialization         | ~2019 |
 | `ferrous-systems`   | publication | [Ferrous Systems blog](https://ferrous-systems.com/blog/)                                                                                           | Embedded and safety-critical Rust, compiler internals                       | 2018  |
+| `kobzol`            | person      | [Jakub Beránek: Kobzol's blog](https://kobzol.github.io/)                                                                                           | Compiler and build performance, binary size, PGO, Cargo profiles            | 2020  |
 | `lib-rs`            | publication | [lib.rs](https://lib.rs/)                                                                                                                           | Quality-ranked crate index                                                  | 2018  |
 | `matklad`           | person      | [Alex Kladov: matklad](https://matklad.github.io/)                                                                                                  | Project structure, `xtask`, testing, compiler and IDE architecture          | 2017  |
 | `niko-matsakis`     | person      | [Niko Matsakis: Baby Steps](https://smallcultfollowing.com/babysteps/)                                                                              | Borrow checker and trait solving, async design, language direction          | 2011  |
@@ -210,6 +211,23 @@ Blocked on scope: the written Rust work is one book, from 2021, and the rest is 
 - **Accuracy:** The book's [errata page](https://rust-for-rustaceans.com/) lists 37 corrections, the latest reported 2026-01-04, which is a strong record.
 - **Use:** The book for discovery and cross-checking.
 - **Re-evaluate:** On a second edition or new written work.
+
+### `kobzol`: Citable
+
+Citable on compiler and build performance, binary size, and PGO, with a conflict on `cargo-pgo` and `cargo-wizard`.
+
+- **Longevity:** Since 2020-07-31, with 13 posts in 2025 and the latest on 2026-09-30.
+  The longest gap in the last three years is about eight months, from 2024-03-15 to 2024-11-12.
+- **Depth:** ["What part of Rust compilation is the bottleneck?"](https://kobzol.github.io/rust/rustc/2024/03/15/rustc-what-takes-so-long.html) profiles the 100 most popular crates in 12 configurations, and splits the time into frontend, backend, and linker.
+  ["Process spawning performance in Rust"](https://kobzol.github.io/rust/2024/01/28/process-spawning-performance-in-rust.html) traces slow spawns on a cluster to `fork` cost growing with the parent's memory, and checks it against a second language.
+  ["Making Rust binaries smaller by default"](https://kobzol.github.io/rust/cargo/2024/01/23/making-rust-binaries-smaller-by-default.html) explains why release builds carried the standard library's debuginfo, and the change that stopped it.
+- **Accuracy:** Posts add EDIT notes when a reader finds a gap, such as the 2024-03-15 post's note that its binary-versus-library split was misleading, and the 2026-06-21 post's credited correction.
+- **Independence:** Funded to work on upstream Rust, by Futurewei and then a Sovereign Tech Fellowship from 2026-06, and maintains the Rust compiler benchmark suite.
+  Nothing on the blog is sold.
+- **Conflict of interest:** Author of `cargo-pgo` and `cargo-wizard`, which posts present.
+  Never cite Jakub Beránek alone on adopting either.
+- **Cite:** For measured claims about compile time, binary size, and runtime performance, and how the compiler gets them.
+  The maintenance reports list pull requests, so cite the posts instead.
 
 ### `lib-rs`: Citable, **Discovery-only.**
 
@@ -393,6 +411,7 @@ Citable on async and effects design, from 177 posts since 2016.
 <!-- prettier-ignore -->
 | Date | Decision | Detail |
 | --- | --- | --- |
+| 2026-12-20 | Admitted `kobzol` | Writing since 2020-07, latest 2026-09, with measured compiler and build performance work. Conflict recorded: author of `cargo-pgo` and `cargo-wizard` |
 | 2026-11-14 | Let a reference support a reference fact alone (no roster change) | A reference fact is a statement about a reference's own subject that a reader can check against it, including what the subject requires of a project that uses it. It needs no roster source. A choice or a judgement still rests on one. The shared admission criteria define the terms. The maintainer's decision, in awesome-humans/website#188 |
 | 2026-11-12 | Listed `tokio-util`'s `TaskTracker` and `CancellationToken` in `tokio-blog`'s usage limit (no roster change) | They're built in the `tokio-rs/tokio` repository and only extend Tokio's task API, so choosing them over a type such as `JoinSet` is a choice between two tokio-rs options once another source supports adopting Tokio. The rest of `tokio-util` and every other tokio-rs crate keep the limit |
 | 2026-10-23 | Named four repositories as references (no roster change) | `rust-lang/rfcs`, `rust-lang/rust`, `rust-lang/libs-team`, and `rustsec/advisory-db` can corroborate a roster-sourced claim inline. Crate and tool repositories already qualify, and the repositories behind `rust-docs` stay part of that source |
