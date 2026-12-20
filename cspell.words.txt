@@ -40,6 +40,7 @@ doctests
 Dwarnings
 ENCP
 endler
+ENOSUCHBLOG
 feff
 fieldless
 Fira
@@ -149,6 +150,7 @@ timezone
 tomllib
 triages
 tweede
+Ultralytics
 unparseable
 unpushed
 unreviewed

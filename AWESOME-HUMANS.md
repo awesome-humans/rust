@@ -8,7 +8,7 @@ To propose a source, [suggest it for vetting](https://github.com/awesome-humans/
 
 Every awesome-humans ecosystem admits a source by the same rules, in [awesome-humans/website: Admission criteria](https://github.com/awesome-humans/website/blob/main/pages/conventions/admission-criteria.md). Read it before you vet a source or cite one. It defines the track record a source needs, the reserved `house:` prefix, the `**Discovery-only.**` and `**Corroborate.**` markings, and the references an opinion can link without vetting. This roster applies them this way:
 
-- **Independence:** `ferrous-systems`, `tokio-blog`, and `tweede-golf` each record a usage limit under [Source notes](#source-notes). `kobzol`, `predrag`, and `sunshowers` each record a conflict, where an opinion might recommend their own crate.
+- **Independence:** `ferrous-systems`, `tokio-blog`, and `tweede-golf` each record a usage limit under [Source notes](#source-notes). `kobzol`, `predrag`, `sunshowers`, and `william-woodruff` each record a conflict, where an opinion might recommend their own crate.
 - **Dormancy:** `burntsushi` is admitted on documentation written in a repository.
 - **References:** A RustSec advisory also qualifies as a reference for the vulnerability it describes, and an accepted RFC in the RFC Book for the design it specifies.
 
@@ -25,7 +25,7 @@ Every awesome-humans ecosystem admits a source by the same rules, in [awesome-hu
 
 Every source here meets all four criteria. The `Since` column shows the length of each record, and any independence concern, conflict of interest, or usage limit is in the source's section under [Source notes](#source-notes).
 
-The table lists 24 sources: 13 people and 11 publications.
+The table lists 25 sources: 14 people and 11 publications.
 
 | id                  | Kind        | Source                                                                                                                                              | Focus                                                                       | Since |
 | ------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----- |
@@ -52,6 +52,7 @@ The table lists 24 sources: 13 people and 11 publications.
 | `this-week-in-rust` | publication | [This Week in Rust](https://this-week-in-rust.org/)                                                                                                 | Weekly newsletter aggregation                                               | 2013  |
 | `tokio-blog`        | publication | [Tokio blog](https://tokio.rs/blog) and [tutorial](https://tokio.rs/tokio/tutorial)                                                                 | The Tokio runtime, axum, tracing, runtime tooling                           | 2017  |
 | `tweede-golf`       | publication | [Tweede golf blog](https://tweedegolf.nl/en/blog)                                                                                                   | Embedded and async Rust, memory-safe infrastructure, compiler work          | 2019  |
+| `william-woodruff`  | person      | [William Woodruff: ENOSUCHBLOG](https://blog.yossarian.net/)                                                                                        | GitHub Actions and supply chain security, packaging, Rust tooling           | 2015  |
 | `yoshua-wuyts`      | person      | [Yoshua Wuyts](https://blog.yoshuawuyts.com/)                                                                                                       | Async and effects design, iterators, structured concurrency, WebAssembly    | 2016  |
 
 ## Watch list: track record still forming, or previously strong but now dormant
@@ -388,6 +389,29 @@ Citable on engineering posts, with a vendor limit.
 - **Cite:** Engineering posts for how something works.
   Never cite it on adopting a product or service it sells, or alone on adopting Rust.
 
+### `william-woodruff`: Citable
+
+Citable on GitHub Actions and supply chain security, with a conflict on `zizmor` and trusted publishing.
+
+- **Scope:** The security, Rust, and tooling posts on ENOSUCHBLOG.
+  Posts on music, cycling, and personal news are out of scope.
+- **Longevity:** 209 posts from 2015-02-10 to 2026-12-07, at 8 to 31 a year.
+  The 37 posts tagged `security` run the whole span, and 8 posts appeared in 2026.
+- **Depth:** ["zizmor would have caught the Ultralytics workflow vulnerability"](https://blog.yossarian.net/2024/12/06/zizmor-ultralytics-injection) traces a compromise from a `pull_request_target` trigger and a template injection to a poisoned cache and malicious releases.
+  ["Bypassing GitHub Actions policies in the dumbest way possible"](https://blog.yossarian.net/2025/06/11/github-actions-policies-dumb-bypass) shows that a local action escapes the allow list.
+  ["We should all be using dependency cooldowns"](https://blog.yossarian.net/2025/11/21/We-should-all-be-using-dependency-cooldowns) and its [follow-up](https://blog.yossarian.net/2025/12/13/cooldowns-redux) reason from recent supply chain attacks to a policy, and answer the objections.
+- **Accuracy:** Posts carry dated updates when the facts change.
+  The Ultralytics post added a later analysis that corrected which pull request carried the exploit, and the policy bypass post records GitHub's documentation change of 2025-06-13.
+- **Independence:** A personal blog.
+  William Woodruff worked at Trail of Bits, a security consultancy, until 2025-06, and has worked at Astral, which builds Python tooling, since then.
+- **Conflict of interest:** Author of `zizmor`, which several posts introduce or argue for.
+  Never cite William Woodruff alone on adopting it.
+  This repository's own checks run `zizmor`.
+  William Woodruff also built much of trusted publishing for PyPI, as [PyPI's announcement](https://blog.pypi.org/posts/2023-04-20-introducing-trusted-publishers/) credits, and co-wrote the crates.io design, as [rust-lang/rfcs#3691](https://github.com/rust-lang/rfcs/pull/3691) credits.
+  Never cite William Woodruff alone on adopting trusted publishing.
+- **Cite:** The security posts for how an attack works and what a workflow should avoid.
+  The `dear-github` posts ask GitHub for changes, so never cite one as current GitHub behaviour.
+
 ### `without-boats`: Watch list
 
 Dormant: the latest post is from 2024-10-25.
@@ -411,6 +435,7 @@ Citable on async and effects design, from 177 posts since 2016.
 <!-- prettier-ignore -->
 | Date | Decision | Detail |
 | --- | --- | --- |
+| 2026-12-20 | Admitted `william-woodruff` | Security writing since 2015, with 8 posts in 2026. Conflict recorded: author of `zizmor`, and co-author of trusted publishing on PyPI and crates.io |
 | 2026-12-20 | Admitted `kobzol` | Writing since 2020-07, latest 2026-09, with measured compiler and build performance work. Conflict recorded: author of `cargo-pgo` and `cargo-wizard` |
 | 2026-12-18 | Harvested 2026-10-18 to 2026-12-18 (no roster change) | The first harvest, so the window starts on the roster's vetting date, as awesome-humans/rust#169 now has `harvest-sources` do. The old fallback, the newest `last-reviewed` date in `opinions/`, was 2026-12-05, from a topic promotion, and would have skipped 2026-10-18 to 2026-12-04. Updated `opinions/api-design.md` and `opinions/project-structure.md`'s Coming next |
 | 2026-11-14 | Let a reference support a reference fact alone (no roster change) | A reference fact is a statement about a reference's own subject that a reader can check against it, including what the subject requires of a project that uses it. It needs no roster source. A choice or a judgement still rests on one. The shared admission criteria define the terms. The maintainer's decision, in awesome-humans/website#188 |
