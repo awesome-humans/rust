@@ -133,11 +133,11 @@ The standard library shows the cost of an unsealed trait: Rust 1.94.1 removed ne
 - **Keep Clippy's `avoid-breaking-exported-api` at its default, `true`.** It suppresses a lint, such as `wrong_self_convention` or `unnecessary_wraps`, "whenever the suggested change would cause breakage for other crates" ([Clippy Documentation: Lint configuration](https://doc.rust-lang.org/clippy/lint_configuration.html#avoid-breaking-exported-api)).
 - **Leave [`clippy::exhaustive_structs`](https://rust-lang.github.io/rust-clippy/stable/index.html#exhaustive_structs) and [`clippy::exhaustive_enums`](https://rust-lang.github.io/rust-clippy/stable/index.html#exhaustive_enums) off.** They fire on every closed set, which the rule above keeps exhaustive, so each would need an `#[expect]`.
 
-| Lint                                                                                                         | Group or level | Reports                                            |
-| ------------------------------------------------------------------------------------------------------------ | -------------- | -------------------------------------------------- |
-| [`missing_docs`](https://doc.rust-lang.org/rustc/lints/listing/allowed-by-default.html)                      | rustc, allow   | A public item, or the crate, without documentation |
-| [`unreachable_pub`](https://doc.rust-lang.org/rustc/lints/listing/allowed-by-default.html)                   | rustc, allow   | A `pub` item nobody outside the crate can reach    |
-| [`clippy::missing_safety_doc`](https://rust-lang.github.io/rust-clippy/stable/index.html#missing_safety_doc) | style, warn    | An `unsafe fn` without `# Safety`                  |
+| Lint                                                                                                         | Group or level | Reports                                                   |
+| ------------------------------------------------------------------------------------------------------------ | -------------- | --------------------------------------------------------- |
+| [`missing_docs`](https://doc.rust-lang.org/rustc/lints/listing/allowed-by-default.html)                      | rustc, allow   | A public item, or the crate, without documentation        |
+| [`unreachable_pub`](https://doc.rust-lang.org/rustc/lints/listing/allowed-by-default.html)                   | rustc, allow   | A `pub` item nobody outside the crate can reach           |
+| [`clippy::missing_safety_doc`](https://rust-lang.github.io/rust-clippy/stable/index.html#missing_safety_doc) | style, warn    | A public `unsafe fn` or `unsafe trait` without `# Safety` |
 
 ## Coming next
 
