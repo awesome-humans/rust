@@ -54,7 +54,7 @@ Move work that can't yield off the runtime's threads:
 
 ([Alice Ryhl: Async: What is blocking?](https://ryhl.io/blog/async-what-is-blocking/), [`spawn_blocking`](https://docs.rs/tokio/1.54.2/tokio/task/fn.spawn_blocking.html))
 
-Move a long computation off the runtime, as the table says, instead of adding `yield_now` points to keep it there. To call async code from a synchronous program, build a `Runtime` and call `block_on`, as [Tokio: Bridging with sync code](https://tokio.rs/tokio/topics/bridging) shows.
+Move a long computation off the runtime. To call async code from a synchronous program, build a `Runtime` and call `block_on`, as [Tokio: Bridging with sync code](https://tokio.rs/tokio/topics/bridging) shows.
 
 ### Task ownership and shutdown
 
