@@ -403,7 +403,7 @@ Citable on GitHub Actions and supply chain security, with a conflict on `zizmor`
 - **Accuracy:** Posts carry dated updates when the facts change.
   The Ultralytics post added a later analysis that corrected which pull request carried the exploit, and the policy bypass post records GitHub's documentation change of 2025-06-13.
 - **Independence:** A personal blog.
-  William Woodruff worked at Trail of Bits, a security consultancy, until 2025-06, and works at Astral, which builds Python tooling, since then.
+  William Woodruff worked at Trail of Bits, a security consultancy, until 2025-06, and has worked at Astral, which builds Python tooling, since then.
 - **Conflict of interest:** Author of `zizmor`, which several posts introduce or argue for.
   Never cite William Woodruff alone on adopting it.
   This repository's own checks run `zizmor`.
