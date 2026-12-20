@@ -333,14 +333,14 @@ CodeRabbit raised one finding, that the dates should read 2026-10-18, which was 
 **Progress (2026-12-18, `unsafe`):** `resolve-research` promoted most of `research/unsafe.md` into `opinions/unsafe.md`, with no template change. The promotion is partial:
 
 - **`anssi-rust` claims stay in the topic.** Its roster note scopes it to `security.md`, so LANG-UNSAFE's three cases, the crate-root `#![forbid(unsafe_code)]`, and the FFI rules wait for a scope ruling. The opinion rests on `rust-docs`, `ralf-jung`, `matklad`, `corrode`, `rust-blog`, and `tweede-golf` alone.
-- **The workspace `unsafe_code` level and the three Clippy safety lints stay in the topic.** The level waits for `security.md`, which proposes the opposite, and the lints wait for a roster source.
+- **The workspace `unsafe_code` level and the three Clippy safety lints stay in the topic.** The level waits for the security opinion: [research/security.md](research/security.md#unsafe), a research topic that isn't an opinion yet, proposes the opposite. The lints wait for a roster source.
 - **The opinion recommends two nightly tools, Miri and `cargo-careful`.** The freshness rule covers features the code uses, and the code each tool tests stays on stable.
 
 **Progress (2026-12-18, `ci`):** `resolve-research` promoted most of `research/ci.md` into `opinions/ci.md`, after verifying it again on Rust 1.100.0. The promotion is partial:
 
 - **`opinions/rust.md` already denies warnings with `CARGO_BUILD_WARNINGS=deny`,** so the one-line change the topic asked for had landed. The Lints section now links `ci.md` instead.
 - **No workflow template.** A template would have to pin its actions, and how to pin them is the held workflow-hardening question. The job layout, which decides where the format check runs, has no roster source either.
-- **Three parts stay in `research/ci.md`:** workflow hardening, the documentation check, and the dependency-advisory job. The first two wait for a roster source, and the advisory job waits for `research/security.md` in [rust#29](https://github.com/awesome-humans/rust/pull/29).
+- **Three parts stay in `research/ci.md`:** workflow hardening, the documentation check, and the dependency-advisory job. The first two wait for a roster source, and the advisory job waits for the security opinion. [research/security.md](research/security.md) is a research topic, not yet an opinion.
 
 Templates, each with a first-line header comment:
 

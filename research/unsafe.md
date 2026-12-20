@@ -31,7 +31,7 @@ The opinion states the 1.81 fact that a panic out of an `extern "C"` function ab
 
 ## The workspace `unsafe_code` level
 
-**Waiting for:** `security.md`, in [rust#29](https://github.com/awesome-humans/rust/pull/29), which proposes a workspace `forbid`, and a roster source that weighs the two levels.
+**Waiting for:** the security opinion, and a roster source that weighs the two levels. [research/security.md](security.md#unsafe), a research topic that isn't an opinion yet, proposes a workspace `forbid`.
 
 The editor's proposal: set [`unsafe_code = "deny"`](https://doc.rust-lang.org/rustc/lints/listing/allowed-by-default.html#unsafe-code) in `[workspace.lints.rust]` in `templates/Cargo.toml`, put `#[expect(unsafe_code, reason = "…")]` on the one module that needs `unsafe`, and `#![forbid(unsafe_code)]` in every other crate root. What Cargo and rustc accept is from the editor's probes on 1.99.1 (2026-10-19 and 2026-11-12):
 
@@ -39,7 +39,7 @@ The editor's proposal: set [`unsafe_code = "deny"`](https://doc.rust-lang.org/ru
 - A crate with `[lints] workspace = true` can't add a `[lints.rust]` key of its own: Cargo refuses to load the manifest.
 - `#![forbid(unsafe_code)]` in a crate root compiles beside an inherited `deny`.
 
-So a workspace `forbid` would force a crate that needs one unsafe module to drop the workspace lints entirely, while workspace `deny` keeps them and records the justification in the `reason` string. Choosing `deny` is the editor's judgement, and no roster source weighs the two. `security.md` drops `workspace = true` in the crate that needs `unsafe` instead, so one design has to serve both opinions.
+So a workspace `forbid` would force a crate that needs one unsafe module to drop the workspace lints entirely, while workspace `deny` keeps them and records the justification in the `reason` string. Choosing `deny` is the editor's judgement, and no roster source weighs the two. [research/security.md](security.md#unsafe) drops `workspace = true` in the crate that needs `unsafe` instead, so one design has to serve both opinions.
 
 ## The three Clippy safety lints
 
@@ -68,6 +68,6 @@ Recorded so a later topic doesn't stage them again:
 - **Keeping Miri's default aliasing model** rested on the Miri README alone. The opinion's Coming next note gives the reference fact that Stacked Borrows is still the default.
 - **The `0..16` seed range** was the editor's choice. The opinion uses `-Zmiri-many-seeds` with its default range.
 - **Leaving out `multiple_unsafe_ops_per_block`** was the editor's judgement. The lint is allow by default, so the opinion needs no rule for it.
-- **ANSSI's leak rules,** MEM-FORGET and MEM-LEAK, belong to `security.md`, which records the disagreement with `std`.
+- **ANSSI's leak rules,** MEM-FORGET and MEM-LEAK, belong to the security topic. [research/security.md: Leaking memory](security.md#leaking-memory) records the disagreement with `std`, and isn't an opinion yet.
 - **`cargo-geiger`** has no roster source that says how to use it.
 - **The Rust Project Goals statuses** in the Coming next table cite an unvetted site. The opinion cites the tracking issues instead, and leaves out BorrowSanitizer, which only a goal page supports.
