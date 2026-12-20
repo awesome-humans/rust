@@ -60,18 +60,18 @@ ANSSI disagrees on the tool, not the intent: "The `cargo-audit` tool MUST be use
 
 **Unsupported: `cargo-deny` without `cargo-audit`.** Every roster source that covers the subject names `cargo-audit`: ANSSI requires it, `corrode` recommends it beside `cargo-deny`, and `tweede-golf` recommended it before adding `cargo-deny`. None prefers `cargo-deny` over it, and only `corrode` ties either tool to CI. The claim that `cargo-deny`'s `advisories` check can replace `cargo-audit` is the editor's reading of the cargo-deny book, a reference. So `resolve-research` decides between `cargo-deny` alone, on that reading, and both tools, as the roster says. A project that must comply with ANSSI's rules exactly runs `cargo audit` either way. `anssi-rust`'s roster notes say to check a rule against `rust-docs` before an opinion rests on it, because the guide calls itself unstable.
 
-Tool state, read from crates.io and GitHub on 2026-11-29 (references):
+Tool state, read from crates.io and GitHub on 2026-11-29, with versions checked again against crates.io and RustSec on 2026-12-20 (references):
 
 | Tool              | Version | Released   | Use here                                                                                                                                                                             |
 | ----------------- | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `cargo-deny`      | 0.22.2  | 2026-11-27 | The CI gate. `EmbarkStudios/cargo-deny-action` v2.1.5 (2026-11-27) runs it                                                                                                           |
+| `cargo-deny`      | 0.22.3  | 2026-12-03 | The CI gate. `EmbarkStudios/cargo-deny-action` v2.1.5 (2026-11-27) runs it                                                                                                           |
 | `cargo-audit`     | 0.23.0  | 2026-11-10 | Proposed to be dropped, because `cargo-deny` covers its advisories check: unsupported, as above. `cargo audit bin` still audits a shipped binary                                     |
-| `cargo-vet`       | 0.10.3  | 2026-10-22 | For software that must record a review of each dependency. See below                                                                                                                 |
+| `cargo-vet`       | 0.10.5  | 2026-12-11 | For software that must record a review of each dependency. See below                                                                                                                 |
 | `cargo-auditable` | 0.7.8   | 2026-11-25 | Embeds the dependency list in a binary, so `cargo audit bin` can check it after release                                                                                              |
 | `cargo-outdated`  | 0.20.0  | 2026-11-23 | Not needed with Renovate or Dependabot, which open the update instead of reporting it                                                                                                |
 | `cargo-geiger`    | 0.14.0  | 2026-10-12 | Counts `unsafe` in the graph. `corrode` names it, but it gates nothing, so it belongs in `unsafe.md` if anywhere. [research/unsafe.md](unsafe.md#dropped-at-promotion) leaves it out |
 
-Advisory check, 2026-11-29: the RustSec Advisory Database has no advisory against `cargo-deny`, `cargo-audit`, `cargo-vet`, or `cargo-auditable` at any version ([RustSec Advisory Database](https://rustsec.org/)). The lookup covers each tool's own crate, not the crates it depends on.
+Advisory check, 2026-12-20: the RustSec Advisory Database has no advisory against `cargo-deny`, `cargo-audit`, `cargo-vet`, or `cargo-auditable` at any version ([RustSec Advisory Database](https://rustsec.org/)). The lookup covers each tool's own crate, not the crates it depends on.
 
 #### `deny.toml` settings
 
