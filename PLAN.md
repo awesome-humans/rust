@@ -325,6 +325,11 @@ CodeRabbit raised one finding, that the dates should read 2026-10-18, which was 
 - **`nnethercote` is the expected `perf-book`,** and supports most of the opinion. `corrode`, `matklad`, `rust-blog`, `rust-docs`, and `tweede-golf` support the rest.
 - **Four parts stay in `research/runtime-performance.md`:** the `black_box` rule, a separate profiling profile, the benchmark harness, and whether 1.75 supersedes `matklad`'s `#[inline]` advice. Each one says what it's waiting for.
 
+**Progress (2026-12-18, `async`):** `resolve-research` promoted `research/async.md` into `opinions/async.md`, and deleted the topic. No template changes, because every lint the opinion names stays at its default level. Two things differ from the topic and this plan:
+
+- **More sources than the table expects.** `corrode` supports adopting Tokio, which `tokio-blog`'s usage limit rules out, and `sunshowers`, `yoshua-wuyts`, `rust-docs`, `rust-blog`, and `tweede-golf` cover cancellation, structured concurrency, the lints, the trait features, and future size.
+- **`JoinSet` isn't named.** No roster source supports it over Tokio's other task types, so the opinion gives the ownership rule with `tokio::join!` and `TaskTracker`, and leaves `JoinSet` for a source to support.
+
 Templates, each with a first-line header comment:
 
 - `Cargo.toml`, a workspace root with `[workspace.lints]` and `[profile.release]`
