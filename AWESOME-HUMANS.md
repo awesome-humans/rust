@@ -407,8 +407,8 @@ Citable on GitHub Actions and supply chain security, with a conflict on `zizmor`
 - **Conflict of interest:** Author of `zizmor`, which several posts introduce or argue for.
   Never cite William Woodruff alone on adopting it.
   This repository's own checks run `zizmor`.
-  He also built much of trusted publishing for PyPI, as [PyPI's announcement](https://blog.pypi.org/posts/2023-04-20-introducing-trusted-publishers/) credits, and co-wrote the crates.io design, as [rust-lang/rfcs#3691](https://github.com/rust-lang/rfcs/pull/3691) credits.
-  Never cite him alone on adopting trusted publishing.
+  William Woodruff also built much of trusted publishing for PyPI, as [PyPI's announcement](https://blog.pypi.org/posts/2023-04-20-introducing-trusted-publishers/) credits, and co-wrote the crates.io design, as [rust-lang/rfcs#3691](https://github.com/rust-lang/rfcs/pull/3691) credits.
+  Never cite William Woodruff alone on adopting trusted publishing.
 - **Cite:** The security posts for how an attack works and what a workflow should avoid.
   The `dear-github` posts ask GitHub for changes, so never cite one as current GitHub behaviour.
 
