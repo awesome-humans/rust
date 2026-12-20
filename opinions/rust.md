@@ -201,7 +201,7 @@ Use `thread::scope` for threads that borrow local data, instead of `thread::spaw
 
   ([Matthias Endler: Pitfalls of Safe Rust](https://corrode.dev/blog/pitfalls-of-safe-rust/))
 
-For error types, `expect` messages, and the panic strategy, see [error-handling.md](error-handling.md).
+A crate that parses untrusted input or runs privileged follows stricter rules on `unwrap`, `assert!`, and arithmetic, in [security.md: Untrusted input](security.md#untrusted-input). For error types, `expect` messages, and the panic strategy, see [error-handling.md](error-handling.md).
 
 ### Ownership and signatures
 

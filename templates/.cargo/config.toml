@@ -1,5 +1,12 @@
-# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-05 | sources: matklad
+# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-21 | sources: matklad, rust-blog, william-woodruff
 # `cargo xtask <task>` runs the workspace's automation crate from any directory. Create the
 # crate with `cargo new --bin xtask` at the root (opinions/project-structure.md).
 [alias]
 xtask = "run --package xtask --"
+
+# Cargo skips any version published in the last seven days when it resolves, so a malicious
+# release is usually caught before it reaches you. Take a security fix inside the window with
+# `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update <crate>@<old> --precise <new>`.
+# `cargo install` ignores the setting (opinions/security.md).
+[registry]
+global-min-publish-age = "7 days"

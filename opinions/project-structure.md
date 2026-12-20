@@ -87,6 +87,7 @@ This is a fragment: the root needs its `[workspace]` table, and the member its `
 - **Silence one lint where it fires, not in the member's manifest.** A member can't override an inherited lint. Cargo rejects `[lints] workspace = true` beside a `[lints.clippy]` table: "cannot override `workspace.lints` in `lints`". Use `#[expect(…, reason = "…")]`, as [rust.md: Lints](rust.md#lints) says.
   <!-- Verified: the error, on Cargo 1.100.0 (2026-12-05) -->
 - **Warn on `missing_docs` and `unreachable_pub` in a published library's `lib.rs`, not here.** Both fire on every binary crate, as [api-design.md: Documentation and lints](api-design.md#documentation-and-lints) says.
+- **Warn on the restriction lints in the root of a crate that parses untrusted input or runs privileged, not here.** They're noisy in other crates, as [security.md: Untrusted input](security.md#untrusted-input) says.
 - **Give a lint group `priority = -1` when you turn on the group and then change one of its lints,** as in `pedantic = { level = "warn", priority = -1 }`. Cargo applies a lower priority first, so the single lint's level wins ([The Cargo Book: The `[lints]` section](https://doc.rust-lang.org/cargo/reference/manifest.html#the-lints-section)).
 - **Write `[workspace.lints]`, never `[lints]`, in the virtual manifest.** `[lints]` there is an error since Cargo 1.76 ([The Cargo Book: Changelog, Cargo 1.76](https://doc.rust-lang.org/cargo/CHANGELOG.html#cargo-176-2024-02-08)).
 

@@ -46,6 +46,7 @@ To read the opinions and templates, browse them at [awesome-humans.net](https://
 - **[Project structure](opinions/project-structure.md):** workspace layout, the shared manifest tables, the toolchain pin and `rust-version`, `xtask`, and `Cargo.lock`
 - **[Runtime performance](opinions/runtime-performance.md):** measuring, the release profile, profiling, allocation, hashing and the global allocator, and inlining
 - **[Rust](opinions/rust.md):** edition 2024, the stable features that replace older idioms, the lints that enforce them, and panics
+- **[Security](opinions/security.md):** `Cargo.lock` and `--locked`, the dependency cooldown, fewer dependencies and `cargo-vet`, trusted publishing, the restriction lints for untrusted input, and secrets
 - **[Testing](opinions/testing.md):** cargo-nextest, test layout, property and snapshot tests, doctests, and the test lints
 - **[Unsafe](opinions/unsafe.md):** soundness and the module boundary, `SAFETY` comments, `unsafe_op_in_unsafe_fn`, raw pointers and provenance, FFI signatures, and Miri
 
@@ -98,6 +99,7 @@ In this repository, each house opinion is a marked block beside the sourced text
 │   ├── project-structure.md
 │   ├── runtime-performance.md
 │   ├── rust.md
+│   ├── security.md
 │   ├── testing.md
 │   └── unsafe.md
 ├── research/                 ← saved research topics (staging: promote or discard)
