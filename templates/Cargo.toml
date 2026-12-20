@@ -51,8 +51,8 @@ should_panic_without_expect = "warn"
 
 # For a workspace that ships a binary: one codegen unit and fat LTO give faster code for a slower
 # release build (opinions/runtime-performance.md). Delete both keys in a library-only workspace,
-# where no binary gains. While you profile, add `debug = "line-tables-only"`, and take it out
-# after. Leave `panic` at its default, "unwind" (opinions/error-handling.md).
+# where there's no binary to benefit. While you profile, add `debug = "line-tables-only"`, and
+# take it out after. Leave `panic` at its default, "unwind" (opinions/error-handling.md).
 [profile.release]
 codegen-units = 1
 lto = "fat"
