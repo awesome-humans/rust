@@ -27,6 +27,7 @@ cooldowns
 CTYPE
 cutover
 dasharray
+debuginfo
 Deja
 demangles
 DENV
@@ -45,6 +46,7 @@ Fira
 frontmatter
 fullmatch
 futurelock
+Futurewei
 Gjengset
 Greptile
 Greptime
