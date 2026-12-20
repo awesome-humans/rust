@@ -182,7 +182,7 @@ Which Tokio futures are cancel-safe comes from each one's docs ([`select!`](http
 
 <!-- Verified: each lint fired at the level shown on a probe, and the three allow-level lints fired under -W clippy::pedantic -W clippy::nursery, on Clippy 0.1.100 (2026-12-18) -->
 
-A workspace that warns on `clippy::pedantic` gets `large_futures` and `unused_async` with the group. To shrink a future on stable, write each `.await` once. `tweede-golf` measured duplicated states when the same call is awaited in every arm of a `match`. Hoisting the call after the `match` removes them ([Tweede golf: Async Rust never left the MVP state](https://tweedegolf.nl/en/blog/237/async-rust-never-left-the-mvp-state)).
+A workspace that warns on `clippy::pedantic` gets `large_futures` and `unused_async` with the group. To shrink a future on stable, write each `.await` once. `tweede-golf` measured duplicated states when the same call is awaited in every arm of a `match`. Hoisting the call after the `match` removes them ([Tweede golf: Async Rust never left the MVP state](https://tweedegolf.nl/en/blog/237/async-rust-never-left-the-mvp-state)). A future also stores its arguments, so a large value passed by value makes it large too. [runtime-performance.md: Allocation and copying](runtime-performance.md#allocation-and-copying) measures the difference, and says to pass such a value by reference.
 
 ### Async in traits and closures
 
