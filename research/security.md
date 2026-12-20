@@ -64,7 +64,7 @@ Tool state, read from crates.io and GitHub on 2026-11-29, with versions checked 
 
 | Tool              | Version | Released   | Use here                                                                                                                                                                             |
 | ----------------- | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `cargo-deny`      | 0.22.3  | 2026-12-03 | The CI gate. `EmbarkStudios/cargo-deny-action` v2.1.5 (2026-11-27) runs it                                                                                                           |
+| `cargo-deny`      | 0.22.3  | 2026-12-03 | The CI gate. `EmbarkStudios/cargo-deny-action` v2.1.5 (2026-11-27) runs `cargo-deny` 0.22.2, the version it bundles                                                                  |
 | `cargo-audit`     | 0.23.0  | 2026-11-10 | Proposed to be dropped, because `cargo-deny` covers its advisories check: unsupported, as above. `cargo audit bin` still audits a shipped binary                                     |
 | `cargo-vet`       | 0.10.5  | 2026-12-11 | For software that must record a review of each dependency. See below                                                                                                                 |
 | `cargo-auditable` | 0.7.8   | 2026-11-25 | Embeds the dependency list in a binary, so `cargo audit bin` can check it after release                                                                                              |
