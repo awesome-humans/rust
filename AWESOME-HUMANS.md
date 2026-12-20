@@ -145,11 +145,11 @@ Citable on the Rust posts, with a conflict on Armin Ronacher's own crates, `inst
 
 - **Scope:** The posts the blog tags `rust`, 30 since 2012.
   Most posts since 2025 are on AI agents and company building, which are out of scope.
-- **Longevity:** Rust writing since [2012-10-18](https://lucumr.pocoo.org/2012/10/18/such-a-little-thing/), sparse from 2016 to 2020, then several posts a year since 2021-11.
+- **Longevity:** Rust writing since [2012-10-18](https://lucumr.pocoo.org/2012/10/18/such-a-little-thing/), sparse from 2016 to 2020, then one to six posts a year from 2021-11 to 2025-03, and three since 2026-09.
   The latest is from 2026-12-13.
   Between 2025-03-27 and 2026-09-29 the only Rust-tagged post is about porting MiniJinja to Go.
 - **Depth:** ["Abolish Lock Poisoning"](https://lucumr.pocoo.org/2026/11/25/poisoning/) argues from deadlocks and outages in named projects' code.
-  ["Deser: Rethinking Rust Serialization"](https://lucumr.pocoo.org/2026/9/29/deser/) shows serde corner cases with code and the errors they produce.
+  ["You Can't Do That: Abstracting over Ownership in Rust with Higher-Rank Type Bounds"](https://lucumr.pocoo.org/2022/9/11/abstracting-over-ownership/) works from a compiler error to a bound that abstracts over borrowed and owned values, and says where it still fails.
   ["MiniJinja: Learnings from Building a Template Engine in Rust"](https://lucumr.pocoo.org/2024/8/27/minijinja/) works through the engine's design decisions.
 - **Accuracy:** ["Uninitialized Memory: Unsafe Rust is Too Hard"](https://lucumr.pocoo.org/2022/1/30/unsafe-rust/) was rewritten after a reader showed its example was wrong, and says so at the top, crediting the reader.
 - **Conflict of interest:** Author of `insta`, `minijinja`, and `deser`, among other crates.
