@@ -103,7 +103,7 @@ The standard library shows the cost of an unsealed trait: Rust 1.94.1 removed ne
 - **Take an enum, not a `bool` parameter.** [`clippy::fn_params_excessive_bools`](https://rust-lang.github.io/rust-clippy/stable/index.html#fn_params_excessive_bools) (pedantic) reports a function with four or more.
 - **Wrap a value with an invariant in a newtype with a validating constructor,** and give it an explicit accessor such as `as_str()`. Implement `Deref` only "when the wrapper transparently behaves like its target and dereferencing is cheap and unsurprising".
 - **Add `#[must_use]` to a guard type and to a result the caller has to check.** [`clippy::must_use_candidate`](https://rust-lang.github.io/rust-clippy/stable/index.html#must_use_candidate) and [`clippy::return_self_not_must_use`](https://rust-lang.github.io/rust-clippy/stable/index.html#return_self_not_must_use) (both pedantic) report candidates.
-- **Take `BorrowedFd` or `OwnedFd`, not `RawFd`,** and wrap an unsafe API in a type that owns the resource.
+- **Take `BorrowedFd` or `OwnedFd`, not `RawFd`,** and wrap an unsafe API in a type that owns the resource. [unsafe.md: The module is the soundness boundary](unsafe.md#the-module-is-the-soundness-boundary) says how to keep that wrapper sound for every safe caller.
 - **Return `impl Trait` to hide a complex concrete type:** "`impl Iterator<Item = &str>` tells the caller what they can do with the result".
 
 **Two parts of a hidden return type stay in the API.** Changing either breaks callers, as changing a private field can:
@@ -128,7 +128,7 @@ The standard library shows the cost of an unsealed trait: Rust 1.94.1 removed ne
 
 <!-- Verified: both lints reported in a crate that inherits no lint table, the attribute passed CARGO_BUILD_WARNINGS=deny cargo clippy on a documented crate, and both lints fired on a binary crate's root and on a `pub fn` in its private module, on rustc 1.100.0 (2026-12-18) -->
 
-- **Give an `unsafe fn` a `# Safety` section.** The Book names it beside `# Panics` and `# Errors` (Publishing a Crate to Crates.io, above). For `# Errors` and `# Panics`, see [error-handling.md: Documentation and lints](error-handling.md#documentation-and-lints).
+- **Give an `unsafe fn` a `# Safety` section.** The Book names it beside `# Panics` and `# Errors` (Publishing a Crate to Crates.io, above), and `clippy::missing_safety_doc` in the table below reports one without it. [unsafe.md: Documenting `unsafe`](unsafe.md#documenting-unsafe) says what the section holds, and which `// SAFETY:` comments go with it. For `# Errors` and `# Panics`, see [error-handling.md: Documentation and lints](error-handling.md#documentation-and-lints).
 - **Document the crate's features at the top of `lib.rs`,** and leave out an optional dependency that users shouldn't enable directly (Cargo Book: Features, above).
 - **Keep Clippy's `avoid-breaking-exported-api` at its default, `true`.** It suppresses a lint, such as `wrong_self_convention` or `unnecessary_wraps`, "whenever the suggested change would cause breakage for other crates" ([Clippy Documentation: Lint configuration](https://doc.rust-lang.org/clippy/lint_configuration.html#avoid-breaking-exported-api)).
 - **Leave [`clippy::exhaustive_structs`](https://rust-lang.github.io/rust-clippy/stable/index.html#exhaustive_structs) and [`clippy::exhaustive_enums`](https://rust-lang.github.io/rust-clippy/stable/index.html#exhaustive_enums) off.** They fire on every closed set, which the rule above keeps exhaustive, so each would need an `#[expect]`.
