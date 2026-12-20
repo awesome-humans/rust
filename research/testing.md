@@ -16,7 +16,7 @@ The two parts below are still blocked. The findings are from the 2026-10-19 scan
 
 ## Which snapshot crate
 
-**Waiting for:** a roster source that chooses a snapshot crate. Armin Ronacher ([Armin Ronacher's Thoughts and Writings](https://lucumr.pocoo.org/)), the author of `insta`, is a `vet-source` candidate, and still isn't on the roster on 2026-12-18. He'd have a conflict on adopting `insta`, like `sunshowers` on nextest, so a second source would still have to support the adoption.
+**Waiting for:** a roster source that chooses a snapshot crate. `vet-source` admitted Armin Ronacher, the author of `insta`, as `armin-ronacher` on 2026-12-20. [His notes in AWESOME-HUMANS.md](../AWESOME-HUMANS.md#armin-ronacher-citable) record a conflict on `insta`, like `sunshowers` on nextest, so the choice still waits for a second roster source.
 
 `matklad` recommends inline snapshots that the tool rewrites in the source, and lists "insta, k9, expect-test" without choosing one ([Alex Kladov: How to Test](https://matklad.github.io/2021/05/31/how-to-test.html), 2021-05-31). The opinion says that much. Both crates in the table update inline snapshots in place, so his preference doesn't separate them. No roster source compares them, so the crate facts are references only:
 
