@@ -154,7 +154,7 @@ Citable on the Rust posts, with a conflict on Armin Ronacher's own crates, `inst
 - **Accuracy:** ["Uninitialized Memory: Unsafe Rust is Too Hard"](https://lucumr.pocoo.org/2022/1/30/unsafe-rust/) was rewritten after a reader showed its example was wrong, and says so at the top, crediting the reader.
 - **Conflict of interest:** Author of `insta`, `minijinja`, and `deser`, among other crates.
   Never cite Armin Ronacher alone on adopting one of them, such as `insta` for snapshot tests, or `deser` over `serde`.
-- **Cite:** For how something works and where it bites.
+- **Cite:** For how something works and where it can fail.
   Posts such as "Abolish Lock Poisoning" and "Build It Yourself" argue a position, so cite them as an argument, and never alone on a change to Rust that hasn't shipped.
 
 ### `awesome-rust`: Citable, **Discovery-only.**
