@@ -36,7 +36,7 @@ A virtual manifest has no package, so three kinds of setting live only at the ro
 
 - **Split a crate that `cargo build --timings` shows holding up the build** ([The Rust Performance Book: Compile Times](https://nnethercote.github.io/perf-book/compile-times.html)). Only the crates that changed recompile ([Matthias Endler: Tips For Faster Rust Compile Times](https://corrode.dev/blog/tips-for-faster-rust-compile-times/)).
 - **Keep `serde` derives and other heavy procedural macros in leaf crates,** or behind an optional feature in a shared crate. Both posts above give this rule.
-- **Leave the linker at its default on `x86_64-unknown-linux-gnu`.** It's `lld` since 1.90, which links faster than the BFD linker, "particularly for large binaries, binaries with a lot of debug information, and for incremental rebuilds" ([Rust Blog: Announcing Rust 1.90.0](https://blog.rust-lang.org/2025/09/18/Rust-1.90.0/)).
+- **Leave the linker at its default on `x86_64-unknown-linux-gnu`.** The default has been `lld` since 1.90, which links faster than the BFD linker, "particularly for large binaries, binaries with a lot of debug information, and for incremental rebuilds" ([Rust Blog: Announcing Rust 1.90.0](https://blog.rust-lang.org/2025/09/18/Rust-1.90.0/)).
 
 **Add an `ARCHITECTURE.md` beside the README once a project passes about 10 thousand lines.** Give a bird's-eye view, then a code map that answers "where's the thing that does X?", then the invariants and boundaries ([Alex Kladov: ARCHITECTURE.md](https://matklad.github.io/2021/02/06/ARCHITECTURE.md.html)).
 
