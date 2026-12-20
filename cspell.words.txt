@@ -27,6 +27,7 @@ CTYPE
 cutover
 dasharray
 Deja
+demangles
 DENV
 destructors
 devex
