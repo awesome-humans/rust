@@ -391,7 +391,7 @@ Citable on engineering posts, with a vendor limit.
 
 ### `william-woodruff`: Citable
 
-Citable on GitHub Actions and supply chain security, with a conflict on `zizmor`.
+Citable on GitHub Actions and supply chain security, with a conflict on `zizmor` and trusted publishing.
 
 - **Scope:** The security, Rust, and tooling posts on ENOSUCHBLOG.
   Posts on music, cycling, and personal news are out of scope.
@@ -407,6 +407,8 @@ Citable on GitHub Actions and supply chain security, with a conflict on `zizmor`
 - **Conflict of interest:** Author of `zizmor`, which several posts introduce or argue for.
   Never cite William Woodruff alone on adopting it.
   This repository's own checks run `zizmor`.
+  He also built much of trusted publishing for PyPI, as [PyPI's announcement](https://blog.pypi.org/posts/2023-04-20-introducing-trusted-publishers/) credits, and co-wrote the crates.io design, as [rust-lang/rfcs#3691](https://github.com/rust-lang/rfcs/pull/3691) credits.
+  Never cite him alone on adopting trusted publishing.
 - **Cite:** The security posts for how an attack works and what a workflow should avoid.
   The `dear-github` posts ask GitHub for changes, so never cite one as current GitHub behaviour.
 
@@ -433,7 +435,7 @@ Citable on async and effects design, from 177 posts since 2016.
 <!-- prettier-ignore -->
 | Date | Decision | Detail |
 | --- | --- | --- |
-| 2026-12-20 | Admitted `william-woodruff` | Security writing since 2015, with 8 posts in 2026. Conflict recorded: author of `zizmor` |
+| 2026-12-20 | Admitted `william-woodruff` | Security writing since 2015, with 8 posts in 2026. Conflict recorded: author of `zizmor`, and co-author of trusted publishing on PyPI and crates.io |
 | 2026-12-20 | Admitted `kobzol` | Writing since 2020-07, latest 2026-09, with measured compiler and build performance work. Conflict recorded: author of `cargo-pgo` and `cargo-wizard` |
 | 2026-12-18 | Harvested 2026-10-18 to 2026-12-18 (no roster change) | The first harvest, so the window starts on the roster's vetting date, as awesome-humans/rust#169 now has `harvest-sources` do. The old fallback, the newest `last-reviewed` date in `opinions/`, was 2026-12-05, from a topic promotion, and would have skipped 2026-10-18 to 2026-12-04. Updated `opinions/api-design.md` and `opinions/project-structure.md`'s Coming next |
 | 2026-11-14 | Let a reference support a reference fact alone (no roster change) | A reference fact is a statement about a reference's own subject that a reader can check against it, including what the subject requires of a project that uses it. It needs no roster source. A choice or a judgement still rests on one. The shared admission criteria define the terms. The maintainer's decision, in awesome-humans/website#188 |
