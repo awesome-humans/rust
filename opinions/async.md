@@ -20,7 +20,7 @@ Use async for I/O-bound concurrency only, run it on Tokio, and hold every task t
 
 - **Keep domain logic synchronous,** and confine async to I/O and the services you call.
 - **Never block a runtime thread.** Reach a yielding `.await` at least every 10 to 100 µs. Send blocking I/O to `spawn_blocking`, CPU-bound work to rayon, and a loop that runs forever to its own thread.
-- **Give every spawned task an owner,** and never drop a `JoinHandle` to detach a task that nothing tracks. Spawn a task that must finish before shutdown, an actor included, on a `TaskTracker`, and stop it with a `CancellationToken`.
+- **Give every spawned task a parent,** and never drop a `JoinHandle` to detach a task that nothing tracks. Spawn a task that must finish before shutdown, an actor included, on a `TaskTracker`, and stop it with a `CancellationToken`.
 - **Treat every `.await` as a cancellation point.** In a `select!` loop, use only cancel-safe futures. Spawn a cancel-unsafe operation on the `TaskTracker`, so it keeps running when its caller is cancelled.
 - **Hold no lock across an `.await`.** Guard short critical sections with `std::sync::Mutex`, and give a shared I/O resource to one task behind a bounded channel instead of a `tokio::sync::Mutex`.
 - **Bound every channel and queue.**
@@ -54,11 +54,11 @@ Move work that can't yield off the runtime's threads:
 
 ([Alice Ryhl: Async: What is blocking?](https://ryhl.io/blog/async-what-is-blocking/), [`spawn_blocking`](https://docs.rs/tokio/1.54.2/tokio/task/fn.spawn_blocking.html))
 
-Move a long computation off the runtime. To call async code from a synchronous program, build a `Runtime` and call `block_on`, as [Tokio: Bridging with sync code](https://tokio.rs/tokio/topics/bridging) shows.
+To call async code from a synchronous program, build a `Runtime` and call `block_on`, as [Tokio: Bridging with sync code](https://tokio.rs/tokio/topics/bridging) shows.
 
-### Task ownership and shutdown
+### Structured concurrency and shutdown
 
-**Give every spawned task an owner that outlives it.** `yoshua-wuyts` defines structured concurrency as a program whose structure "is guaranteed to be a tree regardless of how much concurrency is going on internally", so that "When a function returns, you know it is done doing work". A task with no parent is a "dangling task" ([Yoshua Wuyts: Tree-Structured Concurrency](https://blog.yoshuawuyts.com/tree-structured-concurrency/)). Tokio's `spawn` leaves a dangling task whenever its handle is dropped: "A `JoinHandle` _detaches_ the associated task when it is dropped" ([`JoinHandle`](https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinHandle.html)).
+**Give every spawned task a parent that outlives it.** `yoshua-wuyts` defines structured concurrency as a program whose structure "is guaranteed to be a tree regardless of how much concurrency is going on internally", so that "When a function returns, you know it is done doing work". A task with no parent is a "dangling task" ([Yoshua Wuyts: Tree-Structured Concurrency](https://blog.yoshuawuyts.com/tree-structured-concurrency/)). Tokio's `spawn` leaves a dangling task whenever its handle is dropped: "A `JoinHandle` _detaches_ the associated task when it is dropped" ([`JoinHandle`](https://docs.rs/tokio/1.54.2/tokio/task/struct.JoinHandle.html)).
 
 - **Join a fixed set of futures in one task with `tokio::join!` or `try_join!`,** instead of spawning a task for each. `yoshua-wuyts` argues that tasks are "a poor fit for non-parallel concurrent execution" ([Yoshua Wuyts: Tasks are the wrong abstraction](https://blog.yoshuawuyts.com/tasks-are-the-wrong-abstraction/)). Joined futures can borrow, and they're cancelled with the task.
 - **Spawn a task that must finish before shutdown on a `tokio_util::task::TaskTracker`,** and stop it with a `tokio_util::sync::CancellationToken`. "Dropping a `TaskTracker` does not abort the tasks" ([`TaskTracker`](https://docs.rs/tokio-util/0.7.20/tokio_util/task/task_tracker/struct.TaskTracker.html)), so a tracked task survives its caller's cancellation. Shut down in the Tokio guide's three steps ([Tokio: Graceful Shutdown](https://tokio.rs/tokio/topics/shutdown)):
@@ -156,14 +156,14 @@ Which Tokio futures are cancel-safe comes from each one's docs ([`select!`](http
 
 **Guard short critical sections with `std::sync::Mutex`, and give a shared I/O resource to one task that you message over a bounded channel.** "Contrary to popular belief, it is ok and often preferred to use the ordinary Mutex from the standard library in asynchronous code." The async mutex's one advantage is that it can be held across an `.await`, and for an I/O resource "it is often better to spawn a task to manage the IO resource, and to use message passing" ([`tokio::sync::Mutex`](https://docs.rs/tokio/1.54.2/tokio/sync/struct.Mutex.html)). The Tokio tutorial warns that a `MutexGuard` from a crate that implements `Send` for it compiles across an `.await`, and deadlocks ([Tokio: Shared state](https://tokio.rs/tokio/tutorial/shared-state)).
 
-- **Wrap the `Arc<Mutex<T>>` in a type with synchronous methods,** so no caller can hold the guard across an `.await`. `sunshowers` and `alice-ryhl` both point to the actor instead of a Tokio mutex, as [Task ownership and shutdown](#task-ownership-and-shutdown) describes.
+- **Wrap the `Arc<Mutex<T>>` in a type with synchronous methods,** so no caller can hold the guard across an `.await`. `sunshowers` and `alice-ryhl` both point to the actor instead of a Tokio mutex, as [Structured concurrency and shutdown](#structured-concurrency-and-shutdown) describes.
 - **Use `mpsc::channel(capacity)`, never `unbounded_channel`.** "Unbounded queues will eventually fill up all available memory and cause the system to fail in unpredictable ways" ([Tokio: Channels](https://tokio.rs/tokio/tutorial/channels)), and Tokio's unbounded channel works "without backpressure" ([`tokio::sync::mpsc`](https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/index.html)).
 - **Pick the channel by shape:** `mpsc` for a queue, `oneshot` for a reply, `broadcast` for fan-out, and `watch` for the latest value.
 - **Never call `recv` on a `std::sync::mpsc` or crossbeam receiver in a task.** It blocks the thread until a message arrives, which [Blocking](#blocking) forbids. To pass messages between a task and a synchronous thread, Tokio's `tokio::sync::mpsc` docs say "you should use a bounded Tokio mpsc channel for both directions of communication", with `blocking_send` or `blocking_recv` on the synchronous side ([`tokio::sync::mpsc`: Communicating between sync and async code](https://docs.rs/tokio/1.54.2/tokio/sync/mpsc/index.html#communicating-between-sync-and-async-code)).
 
 ### Lints
 
-**Keep the async lints at their default levels.** Clippy and rustc catch a lock or borrow held across an `.await`, a future dropped without being polled, and a future that could be an `async fn`. Task ownership, bounded queues, and where blocking work runs have no lint, so check them in review.
+**Keep the async lints at their default levels.** Clippy and rustc catch a lock or borrow held across an `.await`, a future dropped without being polled, and a future that could be an `async fn`. Task parents, bounded queues, and where blocking work runs have no lint, so check them in review.
 
 | Lint                                                                                                                 | Group       | Default | Reports                                                                                            |
 | -------------------------------------------------------------------------------------------------------------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------- |
