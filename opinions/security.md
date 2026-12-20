@@ -38,7 +38,7 @@ Cargo then "skips any version published more recently than that" when it selects
 
 **Take a security fix inside the window for its crate alone,** with `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update <crate>@<old-version> --precise <new-version>`. The Rust Blog shows the override, "When a new version is needed right away", and Cargo keeps the newer version in `Cargo.lock` from then on ([Rust Blog: Announcing Rust 1.100.0](https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/#cargo-min-publish-age-a-k-a-dependency-cooldowns)). `william-woodruff` agrees that a fix shouldn't wait: "Cooldowns are a policy, and all policies have escape hatches". He also argues that "bypasses should probably be minimal by default", because an attacker can publish a malicious release right after a real fix ([William Woodruff: Dependency cooldowns, redux](https://blog.yossarian.net/2025/12/13/cooldowns-redux)). So name the one version that fixes the advisory. Write `<crate>@<old-version>`, not a bare `<crate>`, which is ambiguous when the graph holds the crate at two versions (editor's probe on Cargo 1.100.1, 2026-12-18).
 
-The window has three gaps, from the same post:
+The window has three gaps, which the [Rust 1.100.0 announcement](https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/#cargo-min-publish-age-a-k-a-dependency-cooldowns) lists:
 
 - **`cargo install` ignores it,** "for both the installed crate and its dependencies". Pin the version, as in `cargo install --locked foo@1.2.3`.
 - **A version whose index entry has no `pubtime` field is never held back.**
