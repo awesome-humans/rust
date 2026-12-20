@@ -12,7 +12,7 @@ sources: [anssi-rust, rust-docs]
 
 **Waiting for:** a roster source that recommends SHA-pinned actions, a read-only `GITHUB_TOKEN`, and `persist-credentials: false`, or a house opinion. Two ways to unblock it:
 
-1. **`vet-source` a security source on GitHub Actions.** William Woodruff, who leads `zizmor` and writes on Actions security, is the strongest candidate the scan found. GitHub's own documentation is a vendor's view of itself, so it's a weaker candidate.
+1. **Cite a security source on GitHub Actions.** `vet-source` admitted William Woodruff, who leads `zizmor` and writes on Actions security, as `william-woodruff` on 2026-12-20, and [his notes in AWESOME-HUMANS.md](../AWESOME-HUMANS.md#william-woodruff-citable) give what a citation can rest on. Find a post of his that recommends these. GitHub's own documentation stays a reference for how the platform works, because it's a vendor's view of itself.
 2. **Record it as a house opinion** for `house:simon-mckenna` with `weave-house-opinion`, since the repository already follows it. [HOUSE-OPINIONS.md](../HOUSE-OPINIONS.md) says to register the profile for `rust` on the site first.
 
 The scan found these only in GitHub's documentation, in tools, and in other projects' CI, none of which can support a claim:
