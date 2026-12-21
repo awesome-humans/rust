@@ -120,6 +120,7 @@ redactions
 repoint
 repointed
 retargets
+rfind
 Ronacher
 roundup
 roundups
