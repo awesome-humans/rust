@@ -1,5 +1,11 @@
-# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-05 | sources: matklad
+# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-21 | sources: matklad, rust-blog, william-woodruff
 # `cargo xtask <task>` runs the workspace's automation crate from any directory. Create the
 # crate with `cargo new --bin xtask` at the root (opinions/project-structure.md).
 [alias]
 xtask = "run --package xtask --"
+
+# Skip versions published in the last seven days, so most malicious releases are caught first.
+# Cargo's override for a security fix lifts this for every crate the update resolves, so check the
+# Cargo.lock diff (opinions/security.md).
+[registry]
+global-min-publish-age = "7 days"

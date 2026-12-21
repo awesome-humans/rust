@@ -129,7 +129,7 @@ Citable for `security.md`: a government security agency's rule-and-rationale gui
 - **Longevity:** First commit 2018-12-13, with content changes through 2026-04-07.
 - **Depth:** Each rule states a requirement and its rationale, with examples, but no measurements.
 - **Cite:** Rules by their ID.
-  The guide calls itself unstable and names no Rust version or edition, so check a rule against `rust-docs` before an opinion rests on it.
+  The guide calls itself unstable and recommends no edition, though it names Rust 2021, Rust 2024, and Clippy's stable release, 1.29, so check a rule against `rust-docs` before an opinion rests on it.
 
 ### `api-guidelines`: Watch list
 

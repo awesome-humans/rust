@@ -342,6 +342,12 @@ CodeRabbit raised one finding, that the dates should read 2026-10-18, which was 
 - **No workflow template.** A template would have to pin its actions, and how to pin them is the held workflow-hardening question. The job layout, which decides where the format check runs, has no roster source either.
 - **Three parts stay in `research/ci.md`:** workflow hardening, the documentation check, and the dependency-advisory job. The first two wait for a roster source, and the advisory job waits for the security opinion. [research/security.md](research/security.md) is a research topic, not yet an opinion.
 
+**Progress (2026-12-21, `security`):** `resolve-research` promoted most of `research/security.md` into `opinions/security.md`, and added a seven-day `global-min-publish-age` to `templates/.cargo/config.toml`. The promotion is partial:
+
+- **`william-woodruff` sets the cooldown's length.** His posts support seven days, and the opinion never cites him alone on trusted publishing, where his roster note records a conflict.
+- **The restriction lints go in a crate root,** as a second exception in `project-structure.md`, because `corrode` scopes them to code where panic freedom matters.
+- **Three parts stay in `research/security.md`:** the advisory check and `deny.toml`, the workspace `unsafe_code` level, and the secure-coding scan. The first two wait for the maintainer's decision or a roster source, so no `deny.toml` template yet, and the third for a roster scan.
+
 Templates, each with a first-line header comment:
 
 - `Cargo.toml`, a workspace root with `[workspace.lints]` and `[profile.release]`
