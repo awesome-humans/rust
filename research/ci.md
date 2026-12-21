@@ -58,9 +58,7 @@ This repository runs the format check in two places, and both need checking agai
 
 ## Dependency advisories
 
-**Waiting for:** a roster source on whether a new advisory fails a pull request, and a test of Renovate under the cooldown. [opinions/security.md: Dependency advisories](../opinions/security.md#dependency-advisories) runs `cargo audit` and `cargo deny check`, and records the pull-request policy as a house opinion for `simon-mckenna` (awesome-humans/rust#188): a failure only when the pull request adds the affected crate. The sourced text still needs a roster source on that before `ci.md` names the job.
-
-**Check dependencies against the RustSec advisory database on every pull request, without blocking on new advisories.** "The cargo-audit tool MUST be used to check for known vulnerabilities in dependencies" ([ANSSI: Secure Rust Guidelines: LIBS-AUDIT](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-AUDIT), checked 2026-12-18). The `cargo-deny-action` README runs advisories in their own matrix entry with `continue-on-error: ${{ matrix.checks == 'advisories' }}`, to "Prevent sudden announcement of a new advisory from failing ci" ([EmbarkStudios/cargo-deny-action: README](https://github.com/EmbarkStudios/cargo-deny-action), v2.1.5, checked 2026-12-18). An advisory published overnight then can't fail an unrelated pull request, but still shows. Not blocking is a choice that only the README supports, so it needs a roster source too.
+**Waiting for:** a test of Renovate under the cooldown, before `ci.md` names the job. [opinions/security.md: Dependency advisories](../opinions/security.md#dependency-advisories) settled the rest in awesome-humans/rust#188: CI runs `cargo audit` and `cargo deny check`, and a new advisory fails every pull request until the fix merges. That dropped this section's proposal to run the advisories check with `continue-on-error`, which only the `cargo-deny-action` README supported.
 
 ### Lead: Renovate and the cooldown
 

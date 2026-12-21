@@ -348,11 +348,12 @@ CodeRabbit raised one finding, that the dates should read 2026-10-18, which was 
 - **The restriction lints go in a crate root,** as a second exception in `project-structure.md`, because `corrode` scopes them to code where panic freedom matters.
 - **Three parts stay in `research/security.md`:** the advisory check and `deny.toml`, the workspace `unsafe_code` level, and the secure-coding scan. The first two wait for the maintainer's decision or a roster source, so no `deny.toml` template yet, and the third for a roster scan.
 
-**Progress (2026-12-21, the advisory check and `unsafe_code`):** The maintainer settled the rest of `research/security.md`'s advisory and `unsafe_code` parts in awesome-humans/rust#188:
+**Progress (2026-12-21, the advisory check and `unsafe_code`):** The maintainer settled `research/security.md`'s advisory and `unsafe_code` parts in awesome-humans/rust#188:
 
 - **CI runs `cargo audit` and `cargo deny check`,** as `corrode` recommends and `anssi-rust` requires of `cargo-audit`. No roster source or Rust documentation says `cargo-deny` can replace `cargo-audit`.
 - **The workspace forbids `unsafe_code`,** from `anssi-rust`'s LANG-UNSAFE, and the crate that needs `unsafe` keeps its own copy of the lints with `deny`, an exception in `project-structure.md`.
-- **The `deny.toml` values and the pull-request policy are the first Rust house opinions for `simon-mckenna`,** because no roster source gives them. `templates/deny.toml` leaves the licence allow list for a separate decision.
+- **A new advisory fails every pull request until the fix merges,** which is what running the tools in CI does.
+- **The `deny.toml` values are the first Rust house opinion for `simon-mckenna`,** because no roster source gives them. `templates/deny.toml` leaves the licence allow list for a separate decision.
 - **The advisory job stays in `research/ci.md`,** waiting for a roster source and a test of Renovate under the cooldown.
 
 Templates, each with a first-line header comment:

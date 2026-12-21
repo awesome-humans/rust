@@ -24,7 +24,6 @@ _Nothing waiting._
 
 ## Woven
 
-| Date       | Profile         | Opinion                                                                                                      | Woven into                                                                                                                           | Provenance                        |
-| ---------- | --------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
-| 2026-12-21 | `simon-mckenna` | Set `deny.toml` stricter than its defaults on the supply chain, and choose the licence allow list separately | [opinions/security.md](opinions/security.md#dependency-advisories), [templates/deny.toml](templates/deny.toml)                       | Owner, in awesome-humans/rust#188 |
-| 2026-12-21 | `simon-mckenna` | Fail a pull request on an advisory only when it adds the affected crate, and check the default branch daily  | [opinions/security.md](opinions/security.md#dependency-advisories), [opinions/ci.md](opinions/ci.md#lockfile-and-dependency-updates) | Owner, in awesome-humans/rust#188 |
+| Date       | Profile         | Opinion                                                                                                      | Woven into                                                                                                     | Provenance                        |
+| ---------- | --------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| 2026-12-21 | `simon-mckenna` | Set `deny.toml` stricter than its defaults on the supply chain, and choose the licence allow list separately | [opinions/security.md](opinions/security.md#dependency-advisories), [templates/deny.toml](templates/deny.toml) | Owner, in awesome-humans/rust#188 |
