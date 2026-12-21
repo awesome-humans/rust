@@ -2,14 +2,7 @@
 targets: [rust-1.100, edition-2024]
 last-reviewed: 2026-12-21
 sources:
-  [
-    anssi-rust,
-    corrode,
-    house:simon-mckenna,
-    matklad,
-    rust-blog,
-    rust-docs,
-  ]
+  [anssi-rust, corrode, house:simon-mckenna, matklad, rust-blog, rust-docs]
 ---
 
 # CI
