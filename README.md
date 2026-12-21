@@ -6,9 +6,6 @@ The writers are listed in [AWESOME-HUMANS.md](AWESOME-HUMANS.md): people and pub
 
 **Agents:** Fetch [`llms.txt`](https://awesome-humans.net/rust/llms.txt) and every file it links as raw text. It links the opinions, templates, and skills.
 
-> [!NOTE]
-> The Rust ecosystem is currently being bootstrapped. See [Research](research), the [research branches](https://github.com/awesome-humans/rust/branches/all?query=research%2F), and the [plan](PLAN.md). **Review by 2027-01-17.**
-
 ## Usage
 
 - **Try it without installing.** Ask your coding agent to check a project against the opinions. It reports what it finds, and changes nothing unless you ask for fixes:
@@ -112,22 +109,21 @@ In this repository, each house opinion is a marked block beside the sourced text
 │   ├── deny.toml
 │   ├── rust-toolchain.toml
 │   └── rustfmt.toml
-├── xtask/src/                ← this repository's own CI checks, one subcommand each
-│   ├── build_site/           ← build-site, one module per part of the site
-│   ├── build_templates.rs
-│   ├── citations.rs          ← build-site's citation-free opinion copies
-│   ├── comment_header.rs     ← shared module: template headers
-│   ├── export_diagrams/      ← export-diagrams, one module per diagram
-│   ├── frontmatter.rs        ← shared module: YAML frontmatter
-│   ├── house.rs              ← shared module: house blocks and regions
-│   ├── main.rs               ← the subcommands and their exit codes
-│   ├── repo.rs               ← shared module: the repository's files
-│   ├── roster.rs             ← shared module: the roster's tables
-│   ├── validate_metadata.rs
-│   ├── validate_readme_index.rs
-│   ├── validate_sources.rs
-│   └── validate_template_order.rs
-└── PLAN.md                   ← the plan for setting up this repository, deleted when it's done
+└── xtask/src/                ← this repository's own CI checks, one subcommand each
+    ├── build_site/           ← build-site, one module per part of the site
+    ├── build_templates.rs
+    ├── citations.rs          ← build-site's citation-free opinion copies
+    ├── comment_header.rs     ← shared module: template headers
+    ├── export_diagrams/      ← export-diagrams, one module per diagram
+    ├── frontmatter.rs        ← shared module: YAML frontmatter
+    ├── house.rs              ← shared module: house blocks and regions
+    ├── main.rs               ← the subcommands and their exit codes
+    ├── repo.rs               ← shared module: the repository's files
+    ├── roster.rs             ← shared module: the roster's tables
+    ├── validate_metadata.rs
+    ├── validate_readme_index.rs
+    ├── validate_sources.rs
+    └── validate_template_order.rs
 ```
 
 ## Maintenance via skills
