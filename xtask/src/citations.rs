@@ -18,13 +18,13 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-// A parenthesised group of links whose text is each a diagnostic ID, such as E0616 or IDE0032.
 // A parenthesised back-reference to an earlier citation: `(the same post)`, or one that ends
 // in `, above`.
 static BACK_REFERENCE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\A\((?:the same [a-z]+|[^()\[\]]+, above)\)\z").expect("valid pattern")
 });
 
+// A parenthesised group of links whose text is each a diagnostic ID, such as E0616 or IDE0032.
 static DIAGNOSTICS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\A\((?:\[`?[A-Z]+[0-9]{3,}`?\]\([^)\s]+\)(?:, |\)\z))+\z").expect("valid pattern")
 });
