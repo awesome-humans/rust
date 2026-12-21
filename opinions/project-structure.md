@@ -1,7 +1,16 @@
 ---
 targets: [rust-1.100, edition-2024]
-last-reviewed: 2026-12-05
-sources: [burntsushi, corrode, matklad, nnethercote, rust-blog, rust-docs]
+last-reviewed: 2026-12-21
+sources:
+  [
+    burntsushi,
+    corrode,
+    house:simon-mckenna,
+    matklad,
+    nnethercote,
+    rust-blog,
+    rust-docs,
+  ]
 ---
 
 # Project structure
@@ -90,6 +99,12 @@ This is a fragment: the root needs its `[workspace]` table, and the member its `
 - **Warn on the restriction lints in the root of a crate that parses untrusted input or runs privileged, not here.** They're noisy in other crates, as [security.md: Untrusted input](security.md#untrusted-input) says.
 - **Give a lint group `priority = -1` when you turn on the group and then change one of its lints,** as in `pedantic = { level = "warn", priority = -1 }`. Cargo applies a lower priority first, so the single lint's level wins ([The Cargo Book: The `[lints]` section](https://doc.rust-lang.org/cargo/reference/manifest.html#the-lints-section)).
 - **Write `[workspace.lints]`, never `[lints]`, in the virtual manifest.** `[lints]` there is an error since Cargo 1.76 ([The Cargo Book: Changelog, Cargo 1.76](https://doc.rust-lang.org/cargo/CHANGELOG.html#cargo-176-2024-02-08)).
+
+/// house | simon-mckenna
+
+**House:** Make one exception, for the crate that needs `unsafe`. The workspace forbids `unsafe_code`, and nothing can lift a `forbid`, so that crate replaces `[lints] workspace = true` with a copy of every `[workspace.lints.*]` table, with `unsafe_code = "deny"`, as [unsafe.md: The module is the soundness boundary](unsafe.md#the-module-is-the-soundness-boundary) says. Change the copy in the same commit as the workspace's tables, so it doesn't fall behind.
+
+///
 
 For which lints to set, see [rust.md: Lints](rust.md#lints). This file covers only where they're declared.
 

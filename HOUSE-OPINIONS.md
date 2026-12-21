@@ -10,7 +10,7 @@ awesome-humans.net shows no house opinions by default, so every page is sourced 
 | --------------- | ----------------------------- | ------ |
 | `simon-mckenna` | Simon McKenna, the maintainer | person |
 
-The site registers every profile in [awesome-humans/website: `houses.toml`](https://github.com/awesome-humans/website/blob/main/houses.toml), and its build fails on a house opinion whose profile isn't registered there for this ecosystem. A new profile needs the maintainer's approval, recorded there. `simon-mckenna` is registered for `dotnet` only, so add `rust` to its `ecosystems` before weaving its first Rust opinion.
+The site registers every profile in [awesome-humans/website: `houses.toml`](https://github.com/awesome-humans/website/blob/main/houses.toml), and its build fails on a house opinion whose profile isn't registered there for this ecosystem. A new profile needs the maintainer's approval, recorded there. `simon-mckenna` is registered for `dotnet` and `rust`.
 
 ## How this works
 
@@ -24,5 +24,9 @@ _Nothing waiting._
 
 ## Woven
 
-| Date | Profile | Opinion | Woven into | Provenance |
-| ---- | ------- | ------- | ---------- | ---------- |
+| Date       | Profile         | Opinion                                                                                                                                    | Woven into                                                                                                                                                                                                 | Provenance                        |
+| ---------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| 2026-12-21 | `simon-mckenna` | Check advisories with `cargo deny check` alone, and add `cargo audit` only where ANSSI's rules apply exactly                               | [opinions/security.md](opinions/security.md#dependency-advisories), [templates/deny.toml](templates/deny.toml)                                                                                             | Owner, in awesome-humans/rust#188 |
+| 2026-12-21 | `simon-mckenna` | Set `deny.toml` stricter than its defaults on the supply chain, and choose the licence allow list separately                               | [opinions/security.md](opinions/security.md#dependency-advisories), [templates/deny.toml](templates/deny.toml)                                                                                             | Owner, in awesome-humans/rust#188 |
+| 2026-12-21 | `simon-mckenna` | Fail a pull request on an advisory only when it adds the affected crate, and check the default branch daily                                | [opinions/security.md](opinions/security.md#dependency-advisories), [opinions/ci.md](opinions/ci.md#lockfile-and-dependency-updates)                                                                       | Owner, in awesome-humans/rust#188 |
+| 2026-12-21 | `simon-mckenna` | Forbid `unsafe_code` in `[workspace.lints.rust]`. The crate that needs `unsafe` copies the lints with `deny`, and expects it on the module | [opinions/unsafe.md](opinions/unsafe.md#the-module-is-the-soundness-boundary), [opinions/project-structure.md](opinions/project-structure.md#workspacelints), [templates/Cargo.toml](templates/Cargo.toml) | Owner, in awesome-humans/rust#188 |

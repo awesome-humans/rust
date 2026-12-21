@@ -108,6 +108,7 @@ In this repository, each house opinion is a marked block beside the sourced text
 │   ├── .cargo/config.toml
 │   ├── .config/nextest.toml
 │   ├── Cargo.toml
+│   ├── deny.toml
 │   ├── rust-toolchain.toml
 │   └── rustfmt.toml
 ├── xtask/src/                ← this repository's own CI checks, one subcommand each

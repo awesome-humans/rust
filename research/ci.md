@@ -58,9 +58,13 @@ This repository runs the format check in two places, and both need checking agai
 
 ## Dependency advisories
 
-**Waiting for:** the choice between `cargo-audit` and `cargo-deny`, their configuration, and whether a new advisory fails a pull request. [opinions/security.md](../opinions/security.md) left all three open, and [research/security.md: The dependency advisory check](security.md#the-dependency-advisory-check) holds them for a roster source or the maintainer's decision. Then `ci.md` names the job and links `security.md`.
+**Waiting for:** a roster source on the tool and on whether a new advisory fails a pull request, and a test of Renovate under the cooldown. [opinions/security.md: Dependency advisories](../opinions/security.md#dependency-advisories) gives what the roster sources say, and settles both as house opinions for `simon-mckenna` (awesome-humans/rust#188): `cargo deny check` alone, and a failure on a pull request only when it adds the affected crate. The sourced text still needs a roster source before `ci.md` names the job.
 
 **Check dependencies against the RustSec advisory database on every pull request, without blocking on new advisories.** "The cargo-audit tool MUST be used to check for known vulnerabilities in dependencies" ([ANSSI: Secure Rust Guidelines: LIBS-AUDIT](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-AUDIT), checked 2026-12-18). The `cargo-deny-action` README runs advisories in their own matrix entry with `continue-on-error: ${{ matrix.checks == 'advisories' }}`, to "Prevent sudden announcement of a new advisory from failing ci" ([EmbarkStudios/cargo-deny-action: README](https://github.com/EmbarkStudios/cargo-deny-action), v2.1.5, checked 2026-12-18). An advisory published overnight then can't fail an unrelated pull request, but still shows. Not blocking is a choice that only the README supports, so it needs a roster source too.
+
+### Lead: Renovate and the cooldown
+
+How Renovate's update pull requests behave under Cargo's `global-min-publish-age` is untested. The promotion probed only `cargo update` (Cargo 1.100.0, 2026-12-21). Renovate's vulnerability alerts may propose a fix younger than the window, which Cargo would hold back without the override. Test it before this section settles the advisory job. Moved here from research/security.md on 2026-12-21.
 
 ### Lead: an advisory fix that needs a newer Rust
 

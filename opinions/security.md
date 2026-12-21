@@ -2,19 +2,33 @@
 targets: [rust-1.100, edition-2024]
 last-reviewed: 2026-12-21
 sources:
-  [anssi-rust, corrode, rust-blog, rust-docs, tweede-golf, william-woodruff]
+  [
+    anssi-rust,
+    corrode,
+    house:simon-mckenna,
+    rust-blog,
+    rust-docs,
+    tweede-golf,
+    william-woodruff,
+  ]
 ---
 
 # Security
 
 Commit `Cargo.lock` and build with `--locked`, hold back every new release for seven days with Cargo's `global-min-publish-age`, keep the dependency graph small, and publish with trusted publishing. In a crate that parses untrusted input or runs privileged, turn on the restriction lints that make overflow, indexing, and panics explicit, and in every crate keep secrets out of `Debug`, logs, and panic messages.
 
-**This opinion doesn't settle four things yet.** Each waits for a roster source or the maintainer's decision, and [research/security.md](../research/security.md) holds the leads:
+**This opinion doesn't settle four things yet.** Each waits for a roster source, and [Dependency advisories](#dependency-advisories) gives what the sources say on the first three:
 
 - **The advisory tool:** which tool checks the dependency graph against the RustSec Advisory Database.
 - **The pull-request policy:** whether a new advisory fails a pull request.
 - **`deny.toml`:** its settings, if `cargo-deny` is one of the tools.
 - **[`unsafe_code`](https://doc.rust-lang.org/rustc/lints/listing/allowed-by-default.html#unsafe-code):** its level in `[workspace.lints]`.
+
+/// house | simon-mckenna
+
+**House:** Settle all four. Check advisories with `cargo deny check` alone, configured from [templates/deny.toml](../templates/deny.toml), and fail a pull request on a new advisory only when the pull request adds the affected crate, as [Dependency advisories](#dependency-advisories) says. Forbid `unsafe_code` in `[workspace.lints.rust]`, as [unsafe.md: The module is the soundness boundary](unsafe.md#the-module-is-the-soundness-boundary) says.
+
+///
 
 The missing rules don't make an unchecked graph safe. Since 2026-02-13, the RustSec database has been the one channel that reports every crate that crates.io removes for malware: "We will always publish a RustSec advisory when a crate is removed for containing malware", and a blog post follows only when the crate saw real use ([Rust Blog: An update to the malicious crate notification policy](https://blog.rust-lang.org/2026/02/13/crates.io-malicious-crate-update)). **Review by 2027-06-21.**
 
@@ -56,6 +70,23 @@ The window has three gaps, which the [Rust 1.100.0 announcement](https://blog.ru
 - **`cargo install` ignores it,** "for both the installed crate and its dependencies". Pin the version, as in `cargo install --locked foo@1.2.3`.
 - **A version whose index entry has no `pubtime` field is never held back.**
 - **It doesn't replace review:** cooldowns "are not a complete defense on their own", so review each update pull request as before.
+
+### Dependency advisories
+
+**Check `Cargo.lock` against the RustSec Advisory Database in CI.** `anssi-rust` names the tool: "The `cargo-audit` tool MUST be used to check for known vulnerabilities in dependencies" ([ANSSI: Secure Rust Guidelines: LIBS-AUDIT](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-AUDIT)). `corrode` names `cargo-audit` and `cargo-deny`, and says "It's recommended to run those as part of CI" ([Matthias Endler: Hardening Rust Code For Production](https://corrode.dev/blog/hardening-rust/)). `tweede-golf` recommends `cargo audit`, and adds that `cargo deny` "implements some of the checks we recommend as well" ([Tweede golf: Dealing with Dependencies in Rust](https://tweedegolf.nl/en/blog/104/dealing-with-dependencies-in-rust/)).
+
+Both tools read the same database. `cargo-audit` checks dependencies "for crates with security vulnerabilities reported to the RustSec Advisory Database" ([cargo-audit: README](https://docs.rs/crate/cargo-audit/0.22.2/source/README.md)). `cargo-deny`'s advisories check fetches the same database by default ([cargo-deny: advisories configuration](https://embarkstudios.github.io/cargo-deny/checks/advisories/cfg.html)), and `cargo deny` also has bans, licences, and sources checks ([cargo-deny: README](https://github.com/EmbarkStudios/cargo-deny)). No roster source says that `cargo-deny` can replace `cargo-audit`, which `deny.toml` values to set, or whether a new advisory fails a pull request.
+
+/// house | simon-mckenna
+
+**House:** Run `cargo deny check` in CI, configured from [templates/deny.toml](../templates/deny.toml), and leave out `cargo audit`. One tool then checks advisories and enforces the bans and sources policy. A project that must follow ANSSI's rules exactly adds `cargo audit`, which LIBS-AUDIT names.
+
+- **Make `deny.toml` stricter than the defaults on the supply chain.** Set `unsound` and `unmaintained` to `all`, so an advisory on a transitive crate counts, and `yanked`, `wildcards`, `unknown-registry`, and `unknown-git` to `deny`. Leave `multiple-versions` at `warn`, because denying duplicates blocks too many routine updates. The defaults fail an `unsound` or `unmaintained` advisory only on a direct dependency, and only warn on the rest ([cargo-deny: advisories](https://embarkstudios.github.io/cargo-deny/checks/advisories/cfg.html), [bans](https://embarkstudios.github.io/cargo-deny/checks/bans/cfg.html), [sources](https://embarkstudios.github.io/cargo-deny/checks/sources/cfg.html) configuration). The cost is an `allow-git` or `allow-registry` entry for each git dependency or other registry, and a fix or an `ignore` entry with a reason for each new advisory on a transitive crate.
+- **Choose the licence allow list on its own.** `[licenses] allow` is empty by default, so `cargo deny check licenses` fails until you set it. The template leaves it out, because it's licence policy, not security.
+- **Fail a pull request on an advisory only when the pull request adds the affected crate:** when the advisories check fails on its head and passes on its base. Otherwise run the check with `continue-on-error`. A new advisory against a crate already in `Cargo.lock` would block every pull request until the fix merges, and a fix younger than the cooldown can't merge until you take [Cargo's override](#dependency-cooldown). The `cargo-deny-action` README runs the advisories check with `continue-on-error` to "Prevent sudden announcement of a new advisory from failing ci" ([EmbarkStudios/cargo-deny-action: README](https://github.com/EmbarkStudios/cargo-deny-action)).
+- **Run `cargo deny check advisories` on the default branch every day, and treat its failure as the advisory to fix.** That run is where a new advisory against a crate already in `Cargo.lock` fails.
+
+///
 
 ### Fewer dependencies
 
@@ -143,9 +174,9 @@ For `panic = "abort"`, which skips `Drop` too, see [error-handling.md](error-han
 
 ## Sources
 
-- **`anssi-rust`:** the lockfile, dependency review, the build environment, overflow, panics, leaks, and erasure.
+- **`anssi-rust`:** the lockfile, `cargo-audit`, dependency review, the build environment, overflow, panics, leaks, and erasure.
 - **`rust-blog`:** the cooldown and its override, the `arrayref` attack, the malicious-crate policy, the Cargo advisories, and trusted publishing.
 - **`william-woodruff`:** the cooldown's length, and a minimal override. Not cited alone on trusted publishing, which he helped design.
-- **`corrode`:** `--locked`, the indexing and arithmetic lints and their scope, limits on input, and panic messages.
-- **`tweede-golf`:** fewer dependencies, `cargo-vet`, and the limit of crate-local lints.
+- **`corrode`:** `--locked`, the advisory tools in CI, the indexing and arithmetic lints and their scope, limits on input, and panic messages.
+- **`tweede-golf`:** fewer dependencies, `cargo audit`, `cargo-vet`, and the limit of crate-local lints.
 - **`rust-docs`:** the Cargo Book's FAQ and profiles, the Reference on overflow, `Box::leak`, and Clippy's lint configuration.
