@@ -8,7 +8,17 @@
 //! `([matklad: Title](https://…), [Title](https://…))` or `([Title](https://…), read 2026-11-14)`.
 //! Removing each one, with the space before it, and nothing else leaves the prose as it is.
 //! A line that held only citations goes, and so does the blank line it leaves doubled. Fenced
-//! code blocks and code spans are left alone.
+//! code blocks and code spans are left alone, and so is a group that only names diagnostics,
+//! such as `([E0616](https://…))`, because the ID is part of the rule, not its source.
+
+use std::sync::LazyLock;
+
+use regex::Regex;
+
+// A parenthesised group of links whose text is each a diagnostic ID, such as E0616 or IDE0032.
+static DIAGNOSTICS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\A\((?:\[`?[A-Z]+[0-9]{3,}`?\]\([^)\s]+\)(?:, |\)\z))+\z").expect("valid pattern")
+});
 
 /// The text with every citation removed.
 pub fn strip(text: &str) -> String {
@@ -83,6 +93,7 @@ fn strip_line(line: &str) -> String {
             at = end;
         } else if line[at..].starts_with("([")
             && let Some(close) = group_end(line, at)
+            && !DIAGNOSTICS.is_match(&line[at..=close])
         {
             if out.ends_with(' ') {
                 out.pop();
@@ -185,6 +196,12 @@ mod tests {
             strip("It says \"spawn a thread.\" ([A: B](https://a.example/)). Next."),
             "It says \"spawn a thread.\" Next."
         );
+    }
+
+    #[test]
+    fn a_group_that_only_names_diagnostics_stays() {
+        let text = "Auto-implemented properties ([IDE0032](https://a.example/)) and indices ([`E0616`](https://b.example/), [E0603](https://c.example/)).";
+        assert_eq!(strip(text), text);
     }
 
     #[test]
