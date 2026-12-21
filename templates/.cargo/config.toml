@@ -4,7 +4,8 @@
 [alias]
 xtask = "run --package xtask --"
 
-# Skip any version published in the last seven days, so a malicious release is usually caught
-# before it reaches you. Take a security fix sooner with Cargo's override (opinions/security.md).
+# Skip versions published in the last seven days, so most malicious releases are caught first.
+# Cargo's override for a security fix lifts this for every crate the update resolves, so check the
+# Cargo.lock diff (opinions/security.md).
 [registry]
 global-min-publish-age = "7 days"
