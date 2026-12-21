@@ -16,6 +16,8 @@ By default, it checks sourced community practice only. If the user names a house
 
 "This repository" in this skill means [awesome-humans/rust](https://github.com/awesome-humans/rust). Each path in it, such as `opinions/` or `templates/Cargo.toml`, is relative to the repository's root. Without a checkout, read an opinion, a template, a skill, the roster, or an agent instruction file from its copy at `https://awesome-humans.net/rust/raw/none/<path>`, with `.txt` added to a Markdown file's name and the leading dot dropped from a file or directory name. [llms.txt](https://awesome-humans.net/rust/llms.txt) links the opinions, templates, and skills. Any other file is at `https://raw.githubusercontent.com/awesome-humans/rust/main/<path>`.
 
+**Read an opinion from its citation-free copy where one exists.** The site and an installed copy of this skill hold `opinions/<name>.citation-free.md` beside each `opinions/<name>.md`: the same text without the inline citations, which you don't need to apply the rules. On the site it's at `https://awesome-humans.net/rust/raw/none/opinions/<name>.citation-free.md.txt`, and `llms.txt` links it. A house profile's `llms-<profile>.txt` links that profile's citation-free copies. A checkout has none, so read `opinions/<name>.md` there. When the user asks why a rule exists, read the opinion's cited copy, and give the source it cites.
+
 ## Steps
 
 1. **Resolve the target,** from a local path or a repository URL:
@@ -43,7 +45,7 @@ By default, it checks sourced community practice only. If the user names a house
 5. **Compare versions:** `edition`, `rust-version`, and the toolchain `channel` against the opinions' `targets:`.
    - An older edition, or a toolchain pin behind `targets:`, is a finding under the freshness policy, even if the project has reasons.
    - A library's `rust-version` is its minimum supported Rust version, a promise to its users, not the toolchain it builds with. Report one below `targets:` only if the target documents no MSRV policy.
-6. **Compare code-level opinions** for the areas the target uses, such as error handling, async, `unsafe`, or testing. Sample representative files, and say what you sampled.
+6. **Compare code-level opinions** for the areas the target uses, such as error handling, async, `unsafe`, or testing. Read each of those opinions in full, from its citation-free copy where one exists, and skip the opinions for areas the target doesn't use. Sample representative files, and say what you sampled.
 7. **Write the report:**
    - Group findings by severity:
      - **Violation:** Contradicts an opinion. Cite the opinion file.

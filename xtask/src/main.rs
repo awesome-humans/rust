@@ -7,6 +7,7 @@
 
 mod build_site;
 mod build_templates;
+mod citations;
 mod comment_header;
 mod export_diagrams;
 mod frontmatter;
