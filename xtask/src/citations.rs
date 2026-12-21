@@ -6,7 +6,10 @@
 //! A citation is a parenthesised group that opens with a link, at the end of the sentence,
 //! bullet, or block it covers (awesome-humans/website: Writing style), such as
 //! `([matklad: Title](https://…), [Title](https://…))` or `([Title](https://…), read 2026-11-14)`.
-//! Removing each one, with the space before it, and nothing else leaves the prose as it is.
+//! A back-reference to a citation earlier in the opinion, such as `(the same post)` or
+//! `(Cargo Book: Features, above)`, has no link, but it names a citation the copy no longer
+//! holds, so it goes too. Removing each one, with the space before it, and nothing else leaves
+//! the prose as it is.
 //! A line that held only citations goes, and so does the blank line it leaves doubled. Fenced
 //! code blocks and code spans are left alone, and so is a group that only names diagnostics,
 //! such as `([E0616](https://…))`, because the ID is part of the rule, not its source.
@@ -14,6 +17,12 @@
 use std::sync::LazyLock;
 
 use regex::Regex;
+
+// A parenthesised back-reference to an earlier citation: `(the same post)`, or one that ends
+// in `, above`.
+static BACK_REFERENCE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\A\((?:the same [a-z]+|[^()\[\]]+, above)\)\z").expect("valid pattern")
+});
 
 // A parenthesised group of links whose text is each a diagnostic ID, such as E0616 or IDE0032.
 static DIAGNOSTICS: LazyLock<Regex> = LazyLock::new(|| {
@@ -91,10 +100,7 @@ fn strip_line(line: &str) -> String {
             let end = code_span_end(line, at);
             out.push_str(&line[at..end]);
             at = end;
-        } else if line[at..].starts_with("([")
-            && let Some(close) = group_end(line, at)
-            && !DIAGNOSTICS.is_match(&line[at..=close])
-        {
+        } else if let Some(close) = citation_end(line, at) {
             if out.ends_with(' ') {
                 out.pop();
             }
@@ -118,6 +124,18 @@ fn strip_line(line: &str) -> String {
         }
     }
     out
+}
+
+// The index of the parenthesis that closes the citation or back-reference opening at `at`, if
+// one does.
+fn citation_end(line: &str, at: usize) -> Option<usize> {
+    if !line[at..].starts_with('(') {
+        return None;
+    }
+    let close = group_end(line, at)?;
+    let group = &line[at..=close];
+    let cites = group.starts_with("([") && !DIAGNOSTICS.is_match(group);
+    (cites || BACK_REFERENCE.is_match(group)).then_some(close)
 }
 
 // The end of the code span that opens at `start`: past the closing run of as many backticks,
@@ -201,6 +219,23 @@ mod tests {
     #[test]
     fn a_group_that_only_names_diagnostics_stays() {
         let text = "Auto-implemented properties ([IDE0032](https://a.example/)) and indices ([`E0616`](https://b.example/), [E0603](https://c.example/)).";
+        assert_eq!(strip(text), text);
+    }
+
+    #[test]
+    fn a_back_reference_to_an_earlier_citation_goes() {
+        assert_eq!(
+            strip(
+                "It's \"the pragmatic choice\" (the same post). It fails (Cargo Book: SemVer Compatibility, above), and so does this (`ralf-jung`, 2025-12-22, above)."
+            ),
+            "It's \"the pragmatic choice\". It fails, and so does this."
+        );
+    }
+
+    #[test]
+    fn other_parentheses_without_a_link_stay() {
+        let text =
+            "Use `Foo(..)` (E0603), as shown above (in the table), or the same way (see below).";
         assert_eq!(strip(text), text);
     }
 
