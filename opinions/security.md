@@ -9,7 +9,14 @@ sources:
 
 Commit `Cargo.lock` and build with `--locked`, hold back every new release for seven days with Cargo's `global-min-publish-age`, keep the dependency graph small, and publish with trusted publishing. In a crate that parses untrusted input or runs privileged, turn on the restriction lints that make overflow, indexing, and panics explicit, and in every crate keep secrets out of `Debug`, logs, and panic messages.
 
-**This opinion doesn't settle three things yet:** which tool checks the dependency graph against the RustSec Advisory Database, and whether a new advisory fails a pull request, the `deny.toml` settings, and the workspace level of [`unsafe_code`](https://doc.rust-lang.org/rustc/lints/listing/allowed-by-default.html#unsafe-code). Each waits for a roster source or the maintainer's decision, and [research/security.md](../research/security.md) holds the leads. The missing rule doesn't make an unchecked graph safe. Since 2026-02-13, the RustSec database has been the one channel that reports every crate that crates.io removes for malware: "We will always publish a RustSec advisory when a crate is removed for containing malware", and a blog post follows only when the crate saw real use ([Rust Blog: An update to the malicious crate notification policy](https://blog.rust-lang.org/2026/02/13/crates.io-malicious-crate-update)). **Review by 2027-06-21.**
+**This opinion doesn't settle four things yet.** Each waits for a roster source or the maintainer's decision, and [research/security.md](../research/security.md) holds the leads:
+
+- **The advisory tool:** which tool checks the dependency graph against the RustSec Advisory Database.
+- **The pull-request policy:** whether a new advisory fails a pull request.
+- **`deny.toml`:** its settings, if `cargo-deny` is one of the tools.
+- **[`unsafe_code`](https://doc.rust-lang.org/rustc/lints/listing/allowed-by-default.html#unsafe-code):** its level in `[workspace.lints]`.
+
+The missing rules don't make an unchecked graph safe. Since 2026-02-13, the RustSec database has been the one channel that reports every crate that crates.io removes for malware: "We will always publish a RustSec advisory when a crate is removed for containing malware", and a blog post follows only when the crate saw real use ([Rust Blog: An update to the malicious crate notification policy](https://blog.rust-lang.org/2026/02/13/crates.io-malicious-crate-update)). **Review by 2027-06-21.**
 
 ## Opinions
 
