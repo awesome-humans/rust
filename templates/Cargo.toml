@@ -1,4 +1,4 @@
-# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-21 | sources: corrode, house:simon-mckenna, matklad, nnethercote, rust-docs
+# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-21 | sources: anssi-rust, corrode, matklad, nnethercote, rust-docs
 # The workspace root. Copy it to the repository root, and create each crate with
 # `cargo new crates/<name>`, which inherits these settings with `edition.workspace = true` and
 # `[lints] workspace = true` (opinions/project-structure.md, opinions/rust.md).
@@ -35,15 +35,13 @@ rust-version = "1.100"
 # member, and add `default-features = true` in each member that wants them.
 [workspace.dependencies]
 
-# house:simon-mckenna begin
-# **House:** forbid `unsafe` in every member (opinions/unsafe.md). Nothing can lift `forbid`, so
-# a crate that needs one unsafe module drops `[lints] workspace = true`, copies every
-# `[workspace.lints.*]` table into its own `[lints.*]` with `unsafe_code = "deny"`, and puts
+# Forbid `unsafe` in every member (opinions/security.md). Nothing can lift `forbid`, so a crate
+# that needs one unsafe module drops `[lints] workspace = true`, copies every `[workspace.lints.*]`
+# table into its own `[lints.*]` with `unsafe_code = "deny"`, and puts
 # `#[expect(unsafe_code, reason = "...")]` on that module (opinions/project-structure.md).
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
-# house:simon-mckenna end
 [workspace.lints.clippy]
 # Suppress with #[expect(..., reason = "...")], which reports itself once the lint stops firing.
 allow_attributes = "warn"

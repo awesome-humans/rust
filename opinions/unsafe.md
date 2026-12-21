@@ -1,16 +1,7 @@
 ---
 targets: [rust-1.100, edition-2024]
-last-reviewed: 2026-12-21
-sources:
-  [
-    corrode,
-    house:simon-mckenna,
-    matklad,
-    ralf-jung,
-    rust-blog,
-    rust-docs,
-    tweede-golf,
-  ]
+last-reviewed: 2026-12-18
+sources: [corrode, matklad, ralf-jung, rust-blog, rust-docs, tweede-golf]
 ---
 
 # Unsafe
@@ -85,21 +76,7 @@ mod tests {
 
 A `pub` field, or a `pub fn` that removes elements, would make `first` unsound without changing the `unsafe` line. That's why a review of `unsafe` code reads the whole module, not the diff. For a wrapper around a file descriptor, [api-design.md: Signatures and types](api-design.md#signatures-and-types) says which owned and borrowed types it takes.
 
-/// house | simon-mckenna
-
-**House:** Forbid `unsafe` in every crate except the one that holds such a module. Set [`unsafe_code`](https://doc.rust-lang.org/rustc/lints/listing/allowed-by-default.html#unsafe-code) to `forbid` in `[workspace.lints.rust]`, as [templates/Cargo.toml](../templates/Cargo.toml) does. In the crate that needs `unsafe`, replace `[lints] workspace = true` with a copy of every `[workspace.lints.*]` table, change `unsafe_code` to `deny` in the copy, and put `#[expect(unsafe_code, reason = "…")]` on the module, with the invariant it relies on as the reason:
-
-```toml
-# crates/<name>/Cargo.toml: the workspace's lint tables, copied, with this one key changed.
-[lints.rust]
-unsafe_code = "deny"
-```
-
-Nothing can lift a `forbid`. Under it, a module's `#[expect(unsafe_code, …)]` is error [E0453](https://doc.rust-lang.org/error_codes/E0453.html), and Cargo rejects a `[lints.rust]` table beside `[lints] workspace = true`, so the crate has to keep its own copy of the lints, which can fall behind the workspace's. That's the cost of `forbid` everywhere else, the level ANSSI's [LANG-UNSAFE](https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#LANG-UNSAFE) puts in every crate root without `unsafe`. Inside the one crate, `unsafe` outside the module is still an error, and the `expect` warns once the module stops needing `unsafe`.
-
-<!-- Verified: on Cargo 1.100.1 (2026-12-21), with a workspace `forbid`, the crate's `deny` and a module's `expect` pass `CARGO_BUILD_WARNINGS=deny cargo clippy --all-targets`. The same `expect` under the inherited `forbid` is E0453, an `unsafe` block outside the module fails, the `expect` warns once the module has no `unsafe`, and the crate's `[lints]` table keeps `missing_lints_inheritance` quiet -->
-
-///
+For the workspace's `unsafe_code` level, and how the crate that holds such a module sets its own, see [security.md: `unsafe` code](security.md#unsafe-code).
 
 - **Don't trust safe code you don't control.** `BTreeMap` must stay sound when an `Ord` implementation misbehaves, because a safe trait implementation can't be relied on for memory safety ([The Rustonomicon: How Safe and Unsafe Interact](https://doc.rust-lang.org/nomicon/safe-unsafe-meaning.html)). The same applies to `Clone`, `Drop`, `Deref`, and any closure the module calls.
 

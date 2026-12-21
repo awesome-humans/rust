@@ -348,11 +348,11 @@ CodeRabbit raised one finding, that the dates should read 2026-10-18, which was 
 - **The restriction lints go in a crate root,** as a second exception in `project-structure.md`, because `corrode` scopes them to code where panic freedom matters.
 - **Three parts stay in `research/security.md`:** the advisory check and `deny.toml`, the workspace `unsafe_code` level, and the secure-coding scan. The first two wait for the maintainer's decision or a roster source, so no `deny.toml` template yet, and the third for a roster scan.
 
-**Progress (2026-12-21, house opinions on security):** The maintainer settled the advisory check, `deny.toml`, and the workspace `unsafe_code` level in awesome-humans/rust#188, as the first Rust house opinions for `simon-mckenna`:
+**Progress (2026-12-21, the advisory check and `unsafe_code`):** The maintainer settled the rest of `research/security.md`'s advisory and `unsafe_code` parts in awesome-humans/rust#188:
 
-- **No roster source or reference settles the tool.** `cargo-deny`'s and `cargo-audit`'s own documentation show that both read the RustSec Advisory Database, a reference fact the sourced text now states. That `cargo-deny` can replace `cargo-audit` is a choice, so it's a house opinion.
-- **`templates/deny.toml` is house content only,** because no roster source gives a value. Its default copy holds only the header, and it leaves the licence allow list for a separate decision.
-- **The workspace forbids `unsafe_code`,** and the crate that needs `unsafe` keeps its own copy of the lints, as a house exception in `project-structure.md`.
+- **CI runs `cargo audit` and `cargo deny check`,** as `corrode` recommends and `anssi-rust` requires of `cargo-audit`. No roster source or Rust documentation says `cargo-deny` can replace `cargo-audit`.
+- **The workspace forbids `unsafe_code`,** from `anssi-rust`'s LANG-UNSAFE, and the crate that needs `unsafe` keeps its own copy of the lints with `deny`, an exception in `project-structure.md`.
+- **The `deny.toml` values and the pull-request policy are the first Rust house opinions for `simon-mckenna`,** because no roster source gives them. `templates/deny.toml` leaves the licence allow list for a separate decision.
 - **The advisory job stays in `research/ci.md`,** waiting for a roster source and a test of Renovate under the cooldown.
 
 Templates, each with a first-line header comment:

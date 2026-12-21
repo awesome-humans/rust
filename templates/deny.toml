@@ -1,10 +1,9 @@
-# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-21 | sources: house:simon-mckenna
-# Configures `cargo deny check`, which reads this file from the workspace root. Its advisories
-# check reads the RustSec Advisory Database by default, as cargo-audit does (opinions/security.md).
+# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-21 | sources: corrode, house:simon-mckenna
+# Configures `cargo deny check`, which CI runs beside `cargo audit` (opinions/security.md), from
+# the workspace root. Its advisories check reads the RustSec Advisory Database by default. Leave
+# out `version = 2`, which the cargo-deny book says is no longer used.
 # house:simon-mckenna begin
-# **House:** run `cargo deny check` in place of cargo-audit, with these settings, stricter than
-# the defaults on the supply chain (opinions/security.md). Leave out `version = 2`, which the
-# cargo-deny book says is no longer used.
+# **House:** set these, stricter than the defaults on the supply chain (opinions/security.md).
 
 [advisories]
 # Ignore an advisory only with its ID and a reason, as in

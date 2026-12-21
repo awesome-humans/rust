@@ -84,11 +84,11 @@ Renovate doesn't close this gap. Its `constraintsFiltering` defaults to `none`, 
 
 **A Renovate pull request whose new version needs a newer Rust than `rust-version` fails the MSRV check, so it can't merge until you raise `rust-version`.** Probed with cargo-hack 0.6.48 on 2026-12-18, a path dependency with `rust-version = "1.100"` stopped `cargo hack check --rust-version --locked` on 1.99 with "requires rustc 1.100". The latest-dependencies job keeps testing the newer release in the meantime. For when to raise `rust-version`, see [project-structure.md: Toolchain and `rust-version`](project-structure.md#toolchain-and-rust-version).
 
-No roster source says yet whether to close such a pull request or leave it open until then. A pull request whose new version fixes a RustSec advisory isn't settled either: [security.md](security.md) holds updates back with a cooldown, but which tool checks advisories, and whether one fails a pull request, wait for a roster source, as [security.md: Dependency advisories](security.md#dependency-advisories) says. Until they're settled, see the leads in [research/ci.md: A Renovate update that needs a newer Rust](../research/ci.md#a-renovate-update-that-needs-a-newer-rust) and [Dependency advisories](../research/ci.md#dependency-advisories). **Review by 2027-06-19.**
+No roster source says yet whether to close such a pull request or leave it open until then. A pull request whose new version fixes a RustSec advisory isn't settled either: [security.md](security.md) holds updates back with a cooldown, and [security.md: Dependency advisories](security.md#dependency-advisories) runs `cargo audit` and `cargo deny check` in CI, but whether a new advisory fails a pull request waits for a roster source. Until they're settled, see the leads in [research/ci.md: A Renovate update that needs a newer Rust](../research/ci.md#a-renovate-update-that-needs-a-newer-rust) and [Dependency advisories](../research/ci.md#dependency-advisories). **Review by 2027-06-19.**
 
 /// house | simon-mckenna
 
-**House:** Run `cargo deny check` on every pull request, and fail it on an advisory only when the pull request adds the affected crate, as [security.md: Dependency advisories](security.md#dependency-advisories) says. Run `cargo deny check advisories` on the default branch every day as well, and take the fix it reports through a Renovate pull request or by hand.
+**House:** Fail a pull request on an advisory only when the pull request adds the affected crate, as [security.md: Dependency advisories](security.md#dependency-advisories) says. Run the advisory checks on the default branch every day as well, and take the fix they report through a Renovate pull request or by hand.
 
 ///
 

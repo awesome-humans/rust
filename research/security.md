@@ -6,7 +6,7 @@ sources: [anssi-rust, corrode]
 
 # Security: the secure-coding scan
 
-`resolve-research` promoted most of this topic into [opinions/security.md](../opinions/security.md) on 2026-12-21: the lockfile and `--locked`, a seven-day dependency cooldown in [templates/.cargo/config.toml](../templates/.cargo/config.toml), fewer dependencies and `cargo-vet`, trusted publishing, the toolchain, the restriction lints for crates that parse untrusted input, and secrets. The advisory check, `deny.toml`, and the workspace `unsafe_code` level left this topic on 2026-12-21 as house opinions for `simon-mckenna`, the maintainer's decision in awesome-humans/rust#188, and the opinions keep what the roster sources say on them. One part is blocked, and it says what it's waiting for. The findings below are from the 2026-11-29 scan, and weren't checked again except where a date says so.
+`resolve-research` promoted most of this topic into [opinions/security.md](../opinions/security.md) on 2026-12-21: the lockfile and `--locked`, a seven-day dependency cooldown in [templates/.cargo/config.toml](../templates/.cargo/config.toml), fewer dependencies and `cargo-vet`, trusted publishing, the toolchain, the restriction lints for crates that parse untrusted input, and secrets. In awesome-humans/rust#188 on 2026-12-21, the advisory tools and the workspace `unsafe_code` level were promoted too, and the `deny.toml` values and the pull-request policy became house opinions for `simon-mckenna`. One part is blocked, and it says what it's waiting for. The findings below are from the 2026-11-29 scan, and weren't checked again except where a date says so.
 
 ## The secure-coding scan
 

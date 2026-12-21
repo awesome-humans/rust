@@ -6,7 +6,7 @@ sources: [anssi-rust, rust-docs]
 
 # Unsafe: ANSSI's rules, the Clippy safety lints, and AddressSanitizer
 
-`resolve-research` promoted most of this topic into [opinions/unsafe.md](../opinions/unsafe.md) on 2026-12-18: what `unsafe` promises, the module as the soundness boundary, `SAFETY` comments and `unsafe_op_in_unsafe_fn`, the raw-pointer and provenance APIs, FFI signatures and `cargo-careful`, and Miri. No template changed. The workspace `unsafe_code` level left this topic on 2026-12-21 as a house opinion for `simon-mckenna`, the maintainer's decision in awesome-humans/rust#188. Three parts are blocked, and each says what it's waiting for. The findings below are from the 2026-11-29 scan, and weren't checked again except where a date says so.
+`resolve-research` promoted most of this topic into [opinions/unsafe.md](../opinions/unsafe.md) on 2026-12-18: what `unsafe` promises, the module as the soundness boundary, `SAFETY` comments and `unsafe_op_in_unsafe_fn`, the raw-pointer and provenance APIs, FFI signatures and `cargo-careful`, and Miri. No template changed. On 2026-12-21, awesome-humans/rust#188 settled the workspace `unsafe_code` level in [opinions/security.md](../opinions/security.md#unsafe-code), from `anssi-rust`'s LANG-UNSAFE. Three parts are blocked, and each says what it's waiting for. The findings below are from the 2026-11-29 scan, and weren't checked again except where a date says so.
 
 ## ANSSI's rules on when to write `unsafe`, and on FFI
 
