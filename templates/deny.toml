@@ -3,7 +3,8 @@
 # the workspace root. Its advisories check reads the RustSec Advisory Database by default. Leave
 # out `version = 2`, which the cargo-deny book says is no longer used.
 # house:simon-mckenna begin
-# **House:** set these, stricter than the defaults on the supply chain (opinions/security.md).
+# **House:** set these, stricter than the defaults on the supply chain, and allow the licences
+# Cargo's own deny.toml allows (opinions/security.md).
 
 [advisories]
 # Ignore an advisory only with its ID and a reason, as in
@@ -22,8 +23,26 @@ allow-wildcard-paths = true
 multiple-versions = "warn"
 wildcards = "deny"
 
-# `[licenses] allow` is empty by default, so `cargo deny check licenses` fails until you choose
-# the licences you accept. That's licence policy, not security, and isn't set here.
+[licenses]
+# `allow` is empty by default, so `cargo deny check licenses` fails until you set it. When a
+# dependency needs another licence, add it here, or allow it for that crate alone in `exceptions`.
+allow = [
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "CC0-1.0",
+  "ISC",
+  "MIT",
+  "MIT-0",
+  "MPL-2.0",
+  "Unicode-3.0",
+  "Zlib",
+]
+
+[licenses.private]
+# Skips workspace crates that aren't published, as templates/Cargo.toml's aren't by default, so
+# they need no `license`.
+ignore = true
 
 [sources]
 # Only crates.io. List any other registry in `allow-registry`, and each git dependency in
