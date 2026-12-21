@@ -343,11 +343,7 @@ fn research_topics(repo: &Repo) -> Result<(Vec<ResearchTopic>, Vec<String>)> {
 /// this one, so only this ecosystem's directory is replaced.
 fn publish(out: &Path, files: &[(Page, String)]) -> Result<()> {
     fs::create_dir_all(out).with_context(|| format!("can't create {}", out.display()))?;
-    let staging = tempfile::Builder::new()
-        .prefix(&format!(".{ECOSYSTEM}-"))
-        .tempdir_in(out)
-        .with_context(|| format!("can't create a staging directory in {}", out.display()))?;
-
+    let staging = temporary_directory(out)?;
     for (page, content) in files {
         let path = staging.path().join(page.in_ecosystem());
         if let Some(parent) = path.parent() {
@@ -358,12 +354,53 @@ fn publish(out: &Path, files: &[(Page, String)]) -> Result<()> {
     }
 
     let target = out.join(ECOSYSTEM);
-    if target.exists() {
-        fs::remove_dir_all(&target).with_context(|| format!("can't clear {}", target.display()))?;
+    if !target.exists() {
+        return move_into_place(&staging, &target);
     }
-    let staged = staging.keep();
-    fs::rename(&staged, &target)
-        .with_context(|| format!("can't move {} to {}", staged.display(), target.display()))
+
+    // The last output moves aside, not away, until the new one is in place, so a move that
+    // fails can put it back.
+    let previous = temporary_directory(out)?;
+    let aside = previous.path().join(ECOSYSTEM);
+    fs::rename(&target, &aside)
+        .with_context(|| format!("can't move the last output aside from {}", target.display()))?;
+    if let Err(error) = move_into_place(&staging, &target) {
+        return Err(match fs::rename(&aside, &target) {
+            Ok(()) => error,
+            Err(restore) => {
+                let kept = previous.keep();
+                error.context(format!(
+                    "and can't put the last output back from {}: {restore}",
+                    kept.display()
+                ))
+            }
+        });
+    }
+    previous.close().with_context(|| {
+        format!(
+            "staged to {}, but can't remove the last output beside it",
+            target.display()
+        )
+    })
+}
+
+/// A directory beside the output that's removed when it's dropped.
+fn temporary_directory(out: &Path) -> Result<tempfile::TempDir> {
+    tempfile::Builder::new()
+        .prefix(&format!(".{ECOSYSTEM}-"))
+        .tempdir_in(out)
+        .with_context(|| format!("can't create a staging directory in {}", out.display()))
+}
+
+/// Moves the staged pages to `target`. Once they've moved, dropping `staging` removes nothing.
+fn move_into_place(staging: &tempfile::TempDir, target: &Path) -> Result<()> {
+    fs::rename(staging.path(), target).with_context(|| {
+        format!(
+            "can't move {} to {}",
+            staging.path().display(),
+            target.display()
+        )
+    })
 }
 
 #[cfg(test)]

@@ -473,3 +473,20 @@ fn a_missing_part_is_an_error() {
     assert_eq!(error.to_string(), "can't list opinions/");
     assert!(!fixture.path().join("out").exists());
 }
+
+#[test]
+fn a_second_run_replaces_the_output_and_leaves_nothing_beside_it() {
+    let readme = "# Rust\n\nFirst.\n\n## Repository layout\n";
+    let fixture = skeleton().file("README.md", readme);
+    assert_eq!(findings(&fixture), Vec::<String>::new());
+
+    let fixture = fixture.file("README.md", &readme.replace("First.", "Second."));
+    assert_eq!(findings(&fixture), Vec::<String>::new());
+    assert!(staged(&fixture, "rust/index.md").contains("Second."));
+    let entries: Vec<_> = fs::read_dir(fixture.path().join("out"))
+        .expect("out/")
+        .filter_map(Result::ok)
+        .map(|entry| entry.file_name())
+        .collect();
+    assert_eq!(entries, ["rust"]);
+}
