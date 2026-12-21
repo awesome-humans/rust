@@ -116,7 +116,7 @@ In this repository, each house opinion is a marked block beside the sourced text
 │   ├── build_templates.rs
 │   ├── citations.rs          ← build-site's citation-free opinion copies
 │   ├── comment_header.rs     ← shared module: template headers
-│   ├── export_diagrams.rs
+│   ├── export_diagrams/      ← export-diagrams, one module per diagram
 │   ├── frontmatter.rs        ← shared module: YAML frontmatter
 │   ├── house.rs              ← shared module: house blocks and regions
 │   ├── main.rs               ← the subcommands and their exit codes
