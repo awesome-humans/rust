@@ -8,11 +8,12 @@
 
 use std::sync::LazyLock;
 
+use anyhow::Result;
 use jiff::civil::Date;
 use regex::Regex;
 use serde_yaml_ng::{Mapping, Value};
 
-use crate::repo::{self, Repo};
+use crate::repo::{self, Repo, RepoPath};
 use crate::{Report, comment_header, frontmatter};
 
 const REQUIRED: &[&str] = &["targets", "last-reviewed", "sources"];
@@ -30,61 +31,53 @@ static ISO_DATE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\A\d{4}-\d{2}-\d{2}\z").expect("valid pattern"));
 
 struct Resource {
-    path: String,
+    path: RepoPath,
     fields: Result<Mapping, String>,
     forbidden: &'static [&'static str],
 }
 
-pub fn run(repo: &Repo) -> Report {
+pub fn run(repo: &Repo) -> Result<Report> {
     let mut errors = Vec::new();
-    let mut resources = Vec::new();
 
-    let opinions = repo.opinions();
-    if repo.is_dir(repo::OPINIONS) && opinions.is_empty() {
+    let opinions = repo.opinions()?;
+    if opinions.is_empty() {
         errors.push(format!("no markdown files found under {}/", repo::OPINIONS));
-    }
-
-    for path in &opinions {
-        resources.push(Resource {
-            fields: read(repo, path, frontmatter::parse),
-            path: path.clone(),
-            forbidden: FORBIDDEN,
-        });
     }
 
     // research/ is staging, and legitimately empty once every topic has been resolved, because
     // resolve-research deletes the file it finishes with. So an empty or absent directory
     // isn't a finding.
-    let research = repo.markdown_in(repo::RESEARCH);
-    for path in &research {
-        resources.push(Resource {
-            fields: read(repo, path, frontmatter::parse),
-            path: path.clone(),
-            forbidden: RESEARCH_FORBIDDEN,
-        });
-    }
+    let research = repo.research()?;
 
-    let templates = repo.header_templates();
-    if repo.is_dir(repo::TEMPLATES) && templates.is_empty() {
+    let templates = repo.header_templates()?;
+    if templates.is_empty() {
         errors.push(format!(
             "no files with a comment header under {}/",
             repo::TEMPLATES
         ));
     }
 
-    for path in &templates {
-        resources.push(Resource {
-            fields: read(repo, path, comment_header::parse),
-            path: path.clone(),
-            forbidden: FORBIDDEN,
-        });
+    let kinds = [
+        (&opinions, frontmatter::parse as Parse, FORBIDDEN),
+        (&research, frontmatter::parse, RESEARCH_FORBIDDEN),
+        (&templates, comment_header::parse, FORBIDDEN),
+    ];
+    let mut resources = Vec::new();
+    for (paths, parse, forbidden) in kinds {
+        for path in paths {
+            resources.push(Resource {
+                fields: parse(&repo.read(path)?),
+                path: path.clone(),
+                forbidden,
+            });
+        }
     }
 
     for resource in &resources {
         check(resource, &mut errors);
     }
 
-    Report {
+    Ok(Report {
         failure: "Resource metadata validation failed:",
         errors,
         summary: format!(
@@ -94,18 +87,11 @@ pub fn run(repo: &Repo) -> Report {
             research.len(),
             templates.len()
         ),
-    }
+    })
 }
 
-fn read(
-    repo: &Repo,
-    path: &str,
-    parse: fn(&str) -> Result<Mapping, String>,
-) -> Result<Mapping, String> {
-    repo.read(path)
-        .map_err(|error| format!("can't be read: {error}"))
-        .and_then(|text| parse(&text))
-}
+/// A parser for one way of recording metadata, which says why it can't read a file.
+type Parse = fn(&str) -> Result<Mapping, String>;
 
 fn check(resource: &Resource, errors: &mut Vec<String>) {
     let path = &resource.path;
@@ -186,24 +172,30 @@ mod tests {
     const OPINION: &str = "---\ntargets: [rust-1.99, edition-2024]\nlast-reviewed: 2026-10-14\nsources: [matklad, rust-docs]\n---\n# Rust\n";
     const TEMPLATE: &str = "# awesome-humans/rust template | targets: rust-1.99 | last-reviewed: 2026-10-14 | sources: rust-docs\n[workspace]\n";
 
+    /// A repository with one valid opinion and template, for a test to break.
+    fn repository() -> Fixture {
+        Fixture::new()
+            .file("opinions/rust.md", OPINION)
+            .file("templates/Cargo.toml", TEMPLATE)
+    }
+
+    fn errors(fixture: &Fixture) -> Vec<String> {
+        run(&fixture.repo()).expect("readable files").errors
+    }
+
     #[test]
-    fn a_repository_without_resources_is_clean() {
-        let report = run(&Fixture::new().repo());
-        assert_eq!(report.errors, Vec::<String>::new());
-        assert_eq!(
-            report.summary,
-            "All 0 resources have valid metadata (0 opinions, 0 research, 0 templates)."
-        );
+    fn a_missing_opinions_directory_is_an_error() {
+        let fixture = Fixture::new().file("templates/Cargo.toml", TEMPLATE);
+        let error = run(&fixture.repo()).err().expect("no opinions/");
+        assert_eq!(error.to_string(), "can't list opinions/");
     }
 
     #[test]
     fn valid_resources_are_clean() {
-        let fixture = Fixture::new()
-            .file("opinions/rust.md", OPINION)
-            .file("templates/Cargo.toml", TEMPLATE)
+        let fixture = repository()
             .file("templates/example.json", "{}")
             .file("templates/target/debug/build.toml", "no header");
-        let report = run(&fixture.repo());
+        let report = run(&fixture.repo()).expect("readable files");
         assert_eq!(report.errors, Vec::<String>::new());
         assert_eq!(
             report.summary,
@@ -213,33 +205,35 @@ mod tests {
 
     #[test]
     fn an_empty_opinions_directory_is_a_finding() {
-        let fixture = Fixture::new().dir("opinions");
+        let fixture = Fixture::new()
+            .dir("opinions")
+            .file("templates/Cargo.toml", TEMPLATE);
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             ["no markdown files found under opinions/"]
         );
     }
 
     #[test]
     fn a_relative_date_is_a_finding() {
-        let fixture = Fixture::new().file(
+        let fixture = repository().file(
             "opinions/rust.md",
             &OPINION.replace("last-reviewed: 2026-10-14", "last-reviewed: yesterday"),
         );
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             ["opinions/rust.md: 'last-reviewed' is 'yesterday', not an ISO 8601 date (YYYY-MM-DD)"]
         );
     }
 
     #[test]
     fn an_impossible_date_is_a_finding() {
-        let fixture = Fixture::new().file(
+        let fixture = repository().file(
             "templates/Cargo.toml",
             &TEMPLATE.replace("last-reviewed: 2026-10-14", "last-reviewed: 2026-02-30"),
         );
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             [
                 "templates/Cargo.toml: 'last-reviewed' is '2026-02-30', not an ISO 8601 date (YYYY-MM-DD)"
             ]
@@ -248,31 +242,31 @@ mod tests {
 
     #[test]
     fn a_missing_field_is_a_finding() {
-        let fixture = Fixture::new().file(
+        let fixture = repository().file(
             "templates/Cargo.toml",
             &TEMPLATE.replace(" | sources: rust-docs", ""),
         );
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             ["templates/Cargo.toml: missing or empty metadata field 'sources'"]
         );
     }
 
     #[test]
     fn an_empty_list_is_a_finding() {
-        let fixture = Fixture::new().file(
+        let fixture = repository().file(
             "opinions/rust.md",
             &OPINION.replace("targets: [rust-1.99, edition-2024]", "targets: []"),
         );
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             ["opinions/rust.md: missing or empty metadata field 'targets'"]
         );
     }
 
     #[test]
     fn unsorted_sources_are_a_finding() {
-        let fixture = Fixture::new().file(
+        let fixture = repository().file(
             "opinions/rust.md",
             &OPINION.replace(
                 "[matklad, rust-docs]",
@@ -280,7 +274,7 @@ mod tests {
             ),
         );
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             [
                 "opinions/rust.md: 'sources' isn't sorted; expected [house:simon-mckenna, matklad, rust-docs]"
             ]
@@ -289,7 +283,7 @@ mod tests {
 
     #[test]
     fn last_used_is_a_finding() {
-        let fixture = Fixture::new()
+        let fixture = repository()
             .file(
                 "opinions/rust.md",
                 &OPINION.replace("---\n# Rust", "last-used: 2026-10-14\n---\n# Rust"),
@@ -299,7 +293,7 @@ mod tests {
                 &TEMPLATE.replace(" | sources", " | last-used: 2026-10-14 | sources"),
             );
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             [
                 "opinions/rust.md: field 'last-used' isn't allowed here",
                 "templates/Cargo.toml: field 'last-used' isn't allowed here",
@@ -309,7 +303,7 @@ mod tests {
 
     #[test]
     fn a_research_topic_rejects_the_retired_fields() {
-        let fixture = Fixture::new().file(
+        let fixture = repository().file(
             "research/async.md",
             &OPINION.replace(
                 "---\n# Rust",
@@ -317,7 +311,7 @@ mod tests {
             ),
         );
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             [
                 "research/async.md: field 'last-used' isn't allowed here",
                 "research/async.md: field 'status' isn't allowed here",
@@ -327,9 +321,9 @@ mod tests {
 
     #[test]
     fn a_template_without_a_header_is_a_finding() {
-        let fixture = Fixture::new().file("templates/rustfmt.toml", "edition = \"2024\"\n");
+        let fixture = repository().file("templates/rustfmt.toml", "edition = \"2024\"\n");
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             ["templates/rustfmt.toml: first line has no comment header"]
         );
     }

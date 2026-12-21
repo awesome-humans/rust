@@ -53,6 +53,29 @@ pub struct Span {
     pub marked: bool,
 }
 
+/// A valid house profile id, which names a `raw/<profile>/` directory wherever a copy is
+/// written. `None` in an `Option<&Profile>` stands for the default, which has no house opinions.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Profile(String);
+
+impl Profile {
+    /// The profile, or `None` when the id isn't valid, so an id such as `../..` never reaches a
+    /// path.
+    pub fn new(id: &str) -> Option<Self> {
+        is_valid_profile(id).then(|| Self(id.to_string()))
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Display for Profile {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.0)
+    }
+}
+
 /// The profile a sources id names, or `None` for any other id.
 pub fn profile_of(source_id: &str) -> Option<&str> {
     source_id.strip_prefix(PREFIX)
@@ -60,7 +83,7 @@ pub fn profile_of(source_id: &str) -> Option<&str> {
 
 /// Whether a profile id is lowercase words joined by hyphens, as a roster id is. `none` is
 /// reserved for the default, which the site's `?house=none` and the `raw/none/` copies name.
-pub fn is_valid_profile(profile: &str) -> bool {
+fn is_valid_profile(profile: &str) -> bool {
     PROFILE_ID.is_match(profile) && profile != "none"
 }
 
@@ -163,14 +186,12 @@ pub fn spans(path: &str, text: &str, errors: &mut Vec<String>) -> Vec<Span> {
     spans
 }
 
-/// The valid profiles with a block or region in the file, sorted, each once. A profile id
-/// names a directory wherever a copy is written, so an invalid one, such as `../..`, never
-/// reaches a path: `spans` reports it to `errors`, and it's left out here.
-pub fn profiles(path: &str, text: &str, errors: &mut Vec<String>) -> Vec<String> {
-    let mut found: Vec<String> = spans(path, text, errors)
-        .into_iter()
-        .map(|span| span.profile)
-        .filter(|profile| is_valid_profile(profile))
+/// The valid profiles with a block or region in the file, sorted, each once. `spans` reports
+/// an invalid one to `errors`, and it's left out here.
+pub fn profiles(path: &str, text: &str, errors: &mut Vec<String>) -> Vec<Profile> {
+    let mut found: Vec<Profile> = spans(path, text, errors)
+        .iter()
+        .filter_map(|span| Profile::new(&span.profile))
         .collect();
     found.sort();
     found.dedup();
@@ -181,7 +202,8 @@ pub fn profiles(path: &str, text: &str, errors: &mut Vec<String>) -> Vec<String>
 /// them for `None`. A kept template region loses its two marker lines, which only staging
 /// reads. The sources list loses every other profile's id, so a copy names only the house
 /// opinions it contains.
-pub fn for_profile(path: &str, text: &str, profile: Option<&str>) -> String {
+pub fn for_profile(path: &str, text: &str, profile: Option<&Profile>) -> String {
+    let profile = profile.map(Profile::as_str);
     let template = is_template(path);
     let mut lines: Vec<String> = text.split('\n').map(String::from).collect();
     let spans = spans(path, text, &mut Vec::new());
@@ -338,6 +360,10 @@ fn wrapped_list_end(lines: &[String], start: usize, end: usize) -> Option<usize>
 mod tests {
     use super::*;
 
+    fn profile(id: &str) -> Profile {
+        Profile::new(id).expect("valid profile")
+    }
+
     const OPINION: &str = "---\nsources: [house:alice, house:bob, rust-docs]\n---\n# Title\n\nSourced.\n\n/// house | alice\n\n**House:** Alice's.\n\n///\n\n/// house | bob\n\n**House:** Bob's.\n\n///\n\nMore sourced.\n";
 
     #[test]
@@ -405,7 +431,7 @@ mod tests {
         let mut errors = Vec::new();
         assert_eq!(
             profiles("templates/Cargo.toml", text, &mut errors),
-            ["alice", "bob"]
+            [profile("alice"), profile("bob")]
         );
         assert_eq!(
             errors,
@@ -426,7 +452,7 @@ mod tests {
     #[test]
     fn for_profile_keeps_only_that_profiles_block() {
         assert_eq!(
-            for_profile("opinions/x.md", OPINION, Some("bob")),
+            for_profile("opinions/x.md", OPINION, Some(&profile("bob"))),
             "---\nsources: [house:bob, rust-docs]\n---\n# Title\n\nSourced.\n\n/// house | bob\n\n**House:** Bob's.\n\n///\n\nMore sourced.\n"
         );
     }
@@ -461,7 +487,7 @@ mod tests {
     fn for_profile_keeps_a_template_regions_content_without_its_markers() {
         let text = "# awesome-humans/rust template | sources: house:alice, rust-docs\n[lints]\n# house:alice begin\n# **House:** deny warnings\nwarnings = \"deny\"\n# house:alice end\n";
         assert_eq!(
-            for_profile("templates/Cargo.toml", text, Some("alice")),
+            for_profile("templates/Cargo.toml", text, Some(&profile("alice"))),
             "# awesome-humans/rust template | sources: house:alice, rust-docs\n[lints]\n# **House:** deny warnings\nwarnings = \"deny\"\n"
         );
         assert_eq!(

@@ -375,6 +375,12 @@ The port also reads like the C# it came from, and it's longer than it needs to b
 - **Less shared mutable state:** `build_site.rs` threads one `&mut Site` through every step to collect errors. Return values instead, and collect the errors at the top.
 - **Stage atomically:** `build-site` writes straight into `<out>/rust/`, so a failed run leaves partial output. Stage into a temporary directory and move it into place only when there are no errors, as CodeRabbit proposed on rust#4.
 
+**Done (2026-12-21):** `claude/chore/xtask-idiomatic` makes every change on the list above, and the staged site, the diagrams, and every check's output are unchanged, apart from a failed `build-site` run. It settles the rest of the re-evaluation in three ways:
+
+- **The allowances for a missing directory are gone.** Every directory the checks read has to exist, apart from `research/`, which git drops when `resolve-research` deletes the last topic. An I/O failure is now an `anyhow` error that `main` reports, as [error-handling.md](opinions/error-handling.md) recommends for an application, rather than a crate error type: no caller branches on the failure.
+- **The regex parsing stays.** It copes with every real file, and `pulldown-cmark` would change the staged pages, which the unchanged output is the check against. Revisit it if the parsing ever needs a fix that a regex can't make.
+- **A failed `build-site` run writes nothing,** so it leaves the last good `<out>/rust/` as it was.
+
 ## Open questions
 
 These need the maintainer's decision before the phase that depends on them:

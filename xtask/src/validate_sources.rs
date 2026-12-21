@@ -20,31 +20,18 @@ use std::collections::hash_map::Entry as Slot;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::LazyLock;
 
+use anyhow::Result;
 use regex::Regex;
+use serde_yaml_ng::Value;
 
-use crate::repo::Repo;
+use crate::repo::{Repo, RepoPath};
+use crate::roster::{Bucket, ROSTER};
 use crate::{Report, comment_header, frontmatter, house};
 
-pub const ROSTER: &str = "AWESOME-HUMANS.md";
 const DISCOVERY_MARKER: &str = "**Discovery-only.**";
 const CORROBORATE_MARKER: &str = "**Corroborate.**";
 const NOTES_HEADING: &str = "## Source notes";
 const FAILURE: &str = "Roster and source validation failed:";
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Bucket {
-    Citable,
-    Watch,
-    OptedOut,
-}
-
-// Which level-2 headings open which bucket. Anything outside them, such as the admission
-// criteria and the decision log, has no source rows.
-const SECTIONS: &[(Bucket, &str)] = &[
-    (Bucket::Citable, "## Citable"),
-    (Bucket::Watch, "## Watch list"),
-    (Bucket::OptedOut, "## Opted out"),
-];
 
 // A roster row's first cell is a bare source ID in backticks: `matklad`.
 static SOURCE_ID: LazyLock<Regex> =
@@ -61,41 +48,23 @@ static CITABLE_COUNT: LazyLock<Regex> = LazyLock::new(|| {
         .expect("valid pattern")
 });
 
-struct Entry {
-    bucket: Bucket,
-    notes: String,
+/// A file held to the roster, and the IDs its sources list declares.
+struct Citing {
+    path: RepoPath,
+    ids: Vec<String>,
 }
 
-pub fn run(repo: &Repo) -> Report {
+pub fn run(repo: &Repo) -> Result<Report> {
     let mut errors = Vec::new();
-    let citing = citing(repo, &mut errors);
+    let citing = citing(repo, &mut errors)?;
+    let roster = Roster::parse(&repo.read(ROSTER)?, &mut errors);
 
-    // Without a roster, nothing may cite a source.
-    let Ok(text) = repo.read(ROSTER) else {
-        if citing.is_empty() {
-            return Report {
-                failure: FAILURE,
-                errors,
-                summary: format!("No {ROSTER} yet, and no opinion or template cites a source."),
-            };
-        }
-
-        errors.push(format!("{ROSTER} not found"));
-        return failed(errors);
-    };
-
-    let roster = Roster::parse(&text, &mut errors);
-
-    for (path, ids) in &citing {
-        check_citations(path, ids, &roster, &mut errors);
-
-        match repo.read(path) {
-            Ok(text) => check_house(path, ids, &text, &mut errors),
-            Err(error) => errors.push(format!("{path}: can't be read: {error}")),
-        }
+    for Citing { path, ids } in &citing {
+        check_citations(path.as_str(), ids, &roster, &mut errors);
+        check_house(path.as_str(), ids, &repo.read(path)?, &mut errors);
     }
 
-    Report {
+    Ok(Report {
         failure: FAILURE,
         errors,
         summary: format!(
@@ -107,62 +76,51 @@ pub fn run(repo: &Repo) -> Report {
             roster.discovery.len(),
             roster.corroborate.len()
         ),
-    }
-}
-
-fn failed(errors: Vec<String>) -> Report {
-    Report {
-        failure: FAILURE,
-        errors,
-        summary: String::new(),
-    }
+    })
 }
 
 // Every resource held to the roster, with its declared IDs. A file with no frontmatter, or
 // unreadable frontmatter, is reported in detail by validate-metadata, so this check stays
 // quiet about it.
-fn citing(repo: &Repo, errors: &mut Vec<String>) -> Vec<(String, Vec<String>)> {
+fn citing(repo: &Repo, errors: &mut Vec<String>) -> Result<Vec<Citing>> {
     let mut citing = Vec::new();
 
-    for path in repo.opinions() {
-        let Ok(fields) = repo
-            .read(&path)
-            .map_err(|error| error.to_string())
-            .and_then(|text| frontmatter::parse(&text))
-        else {
+    for path in repo.opinions()? {
+        let Ok(fields) = frontmatter::parse(&repo.read(&path)?) else {
             continue;
         };
 
         match fields.get("sources") {
-            None | Some(serde_yaml_ng::Value::Null) => {}
-            Some(serde_yaml_ng::Value::String(text)) if text.is_empty() => {}
-            Some(serde_yaml_ng::Value::Sequence(items)) => citing.push((
+            None | Some(Value::Null) => {}
+            Some(Value::String(text)) if text.is_empty() => {}
+            Some(Value::Sequence(items)) => citing.push(Citing {
                 path,
-                items
+                ids: items
                     .iter()
                     .map(|item| frontmatter::scalar(item).unwrap_or_default())
                     .collect(),
-            )),
+            }),
             Some(_) => errors.push(format!("{path}: 'sources' must be a list")),
         }
     }
 
     // A template lists the same IDs comma-separated inside its one-line comment header.
-    for path in repo.header_templates() {
-        let Ok(fields) = repo
-            .read(&path)
-            .map_err(|error| error.to_string())
-            .and_then(|text| comment_header::parse(&text))
-        else {
+    for path in repo.header_templates()? {
+        let Ok(fields) = comment_header::parse(&repo.read(&path)?) else {
             continue;
         };
 
         if let Some(ids) = fields.get("sources").and_then(frontmatter::list) {
-            citing.push((path, ids));
+            citing.push(Citing { path, ids });
         }
     }
 
-    citing
+    Ok(citing)
+}
+
+struct Entry {
+    bucket: Bucket,
+    notes: String,
 }
 
 struct Roster {
@@ -173,219 +131,249 @@ struct Roster {
     notes: usize,
 }
 
+/// Where the roster parser is: outside the notes, in a table's section, or in the notes,
+/// before the first source's heading or inside one source's section.
+enum Place {
+    Elsewhere,
+    Table(Bucket),
+    Notes(Option<String>),
+}
+
+/// The roster as it's read, line by line.
+struct Parser<'a> {
+    errors: &'a mut Vec<String>,
+    place: Place,
+    entries: HashMap<String, Entry>,
+    // Notes sections in file order, for the same alphabetical check the tables get.
+    note_ids: Vec<String>,
+    notes: HashMap<String, String>,
+    // IDs in the order they appear, one list per table. Order is checked per table, not
+    // across the file, because the watch list starts over at 'a'.
+    tables: Vec<(String, Vec<String>)>,
+    // The Citable section states how many people and publications its table holds, and the
+    // site shows that sentence. A hand-kept count drifts with every admission, so the rows
+    // are counted here and the sentence has to agree.
+    stated: Option<String>,
+    people: usize,
+    publications: usize,
+}
+
 impl Roster {
-    #[expect(
-        clippy::too_many_lines,
-        reason = "a straight port of the .NET script's one function, kept in its order so the two can be compared"
-    )]
     fn parse(text: &str, errors: &mut Vec<String>) -> Self {
-        let mut entries: HashMap<String, Entry> = HashMap::new();
-
-        // Notes sections in file order, for the same alphabetical check the tables get.
-        let mut note_ids: Vec<String> = Vec::new();
-        let mut notes: HashMap<String, String> = HashMap::new();
-
-        // None outside '## Source notes', Some("") inside it before the first '### `id`'.
-        let mut notes_for: Option<String> = None;
-
-        // IDs in the order they appear, one list per table. Order is checked per table, not
-        // across the file, because the watch list starts over at 'a'.
-        let mut tables: Vec<(String, Vec<String>)> = Vec::new();
-        let mut bucket: Option<Bucket> = None;
-
-        // The Citable section states how many people and publications its table holds, and
-        // the site shows that sentence. A hand-kept count drifts with every admission, so the
-        // rows are counted here and the sentence has to agree.
-        let mut stated: Option<(String, String, String)> = None;
-        let mut people = 0;
-        let mut publications = 0;
-
+        let mut parser = Parser {
+            errors,
+            place: Place::Elsewhere,
+            entries: HashMap::new(),
+            note_ids: Vec::new(),
+            notes: HashMap::new(),
+            tables: Vec::new(),
+            stated: None,
+            people: 0,
+            publications: 0,
+        };
         for line in text.split('\n') {
-            if line.starts_with("### ") && notes_for.is_some() {
-                if let Some(id) = NOTES_HEADING_ID.captures(line) {
-                    let id = id[1].to_string();
-                    note_ids.push(id.clone());
-                    if notes.contains_key(&id) {
-                        errors.push(format!(
-                            "{ROSTER}: source id '{id}' has more than one notes section"
-                        ));
-                    } else {
-                        notes.insert(id.clone(), line.to_string());
-                    }
-                    notes_for = Some(id);
-                }
-                continue;
-            }
+            parser.line(line);
+        }
+        parser.finish()
+    }
+}
 
-            if let Some(heading) = line.strip_prefix("## ") {
-                notes_for = line.starts_with(NOTES_HEADING).then(String::new);
-                bucket = SECTIONS
-                    .iter()
-                    .find(|(_, prefix)| line.starts_with(prefix))
-                    .map(|(name, _)| *name);
-                if bucket.is_some() {
-                    tables.push((heading.trim().to_string(), Vec::new()));
-                }
-                continue;
-            }
+impl Parser<'_> {
+    fn line(&mut self, line: &str) {
+        if let Some(heading) = line.strip_prefix("## ") {
+            self.section(line, heading);
+            return;
+        }
 
-            if let Some(id) = notes_for.as_ref().filter(|id| !id.is_empty()) {
-                if let Some(body) = notes.get_mut(id) {
+        match &self.place {
+            Place::Notes(_) if line.starts_with("### ") => self.notes_heading(line),
+            Place::Notes(Some(id)) => {
+                if let Some(body) = self.notes.get_mut(id) {
                     body.push('\n');
                     body.push_str(line);
                 }
-                continue;
             }
-
-            if bucket == Some(Bucket::Citable)
-                && let Some(count) = CITABLE_COUNT.captures(line)
-            {
-                stated = Some((count[1].into(), count[2].into(), count[3].into()));
-                continue;
-            }
-
-            let Some(current) = bucket else { continue };
-            if !line.starts_with('|') {
-                continue;
-            }
-
-            let cells: Vec<&str> = line
-                .trim()
-                .trim_matches('|')
-                .split('|')
-                .map(str::trim)
-                .collect();
-            let Some(id) = SOURCE_ID.captures(cells[0]) else {
-                continue; // header or separator row
-            };
-
-            let id = id[1].to_string();
-            if let Some((_, ids)) = tables.last_mut() {
-                ids.push(id.clone());
-            }
-
-            // The site reads the kind to decide how to take a source's name from its link,
-            // so a row missing it, or one the site doesn't know, fails here rather than in
-            // the site build.
-            if cells.len() < 5 {
-                errors.push(format!(
-                    "{ROSTER}: the row for '{id}' has {} cells, not the 5 of id, Kind, Source, Focus and Since",
-                    cells.len()
-                ));
-            } else if !matches!(cells[1], "person" | "publication") {
-                errors.push(format!(
-                    "{ROSTER}: the row for '{id}' has Kind '{}', not 'person' or 'publication'",
-                    cells[1]
-                ));
-            } else if current == Bucket::Citable {
-                if cells[1] == "person" {
-                    people += 1;
-                } else {
-                    publications += 1;
-                }
-            }
-
-            match entries.entry(id) {
-                Slot::Occupied(slot) => errors.push(format!(
-                    "{ROSTER}: source id '{}' appears on more than one row: ids are unique",
-                    slot.key()
-                )),
-                Slot::Vacant(slot) => {
-                    slot.insert(Entry {
-                        bucket: current,
-                        notes: String::new(),
-                    });
-                }
-            }
-        }
-
-        let expected = format!(
-            "{} sources: {people} people and {publications} publications",
-            people + publications
-        );
-        match stated {
-            None => errors.push(format!(
-                "{ROSTER}: '## Citable' has no sentence of the form 'The table lists N sources: N people and N publications.'"
-            )),
-            Some((total, people, publications)) => {
-                let stated = format!("{total} sources: {people} people and {publications} publications");
-                if stated != expected {
-                    errors.push(format!(
-                        "{ROSTER}: '## Citable' says it lists {stated}, but the table has {expected}"
+            Place::Table(bucket) => {
+                let bucket = *bucket;
+                if bucket == Bucket::Citable
+                    && let Some(count) = CITABLE_COUNT.captures(line)
+                {
+                    self.stated = Some(format!(
+                        "{} sources: {} people and {} publications",
+                        &count[1], &count[2], &count[3]
                     ));
+                } else if line.starts_with('|') {
+                    self.row(bucket, line);
                 }
             }
+            Place::Notes(None) | Place::Elsewhere => {}
+        }
+    }
+
+    fn section(&mut self, line: &str, heading: &str) {
+        self.place = if line.starts_with(NOTES_HEADING) {
+            Place::Notes(None)
+        } else if let Some(bucket) = Bucket::of_heading(line) {
+            self.tables.push((heading.trim().to_string(), Vec::new()));
+            Place::Table(bucket)
+        } else {
+            Place::Elsewhere
+        };
+    }
+
+    // A '### `id`' heading opens a source's notes. Any other level-3 heading inside the notes
+    // is ignored, and so is the text under it.
+    fn notes_heading(&mut self, line: &str) {
+        let Some(id) = NOTES_HEADING_ID.captures(line).map(|id| id[1].to_string()) else {
+            return;
+        };
+        self.note_ids.push(id.clone());
+        if self.notes.contains_key(&id) {
+            self.errors.push(format!(
+                "{ROSTER}: source id '{id}' has more than one notes section"
+            ));
+        } else {
+            self.notes.insert(id.clone(), line.to_string());
+        }
+        self.place = Place::Notes(Some(id));
+    }
+
+    fn row(&mut self, bucket: Bucket, line: &str) {
+        let cells: Vec<&str> = line
+            .trim()
+            .trim_matches('|')
+            .split('|')
+            .map(str::trim)
+            .collect();
+        // A header or separator row has no ID.
+        let Some(id) = SOURCE_ID.captures(cells[0]).map(|id| id[1].to_string()) else {
+            return;
+        };
+
+        if let Some((_, ids)) = self.tables.last_mut() {
+            ids.push(id.clone());
         }
 
-        if entries.is_empty() {
-            errors.push(format!(
+        // The site reads the kind to decide how to take a source's name from its link, so a
+        // row missing it, or one the site doesn't know, fails here rather than in the site
+        // build.
+        match cells.get(1).filter(|_| cells.len() >= 5) {
+            None => self.errors.push(format!(
+                "{ROSTER}: the row for '{id}' has {} cells, not the 5 of id, Kind, Source, Focus and Since",
+                cells.len()
+            )),
+            Some(&"person") if bucket == Bucket::Citable => self.people += 1,
+            Some(&"publication") if bucket == Bucket::Citable => self.publications += 1,
+            Some(&("person" | "publication")) => {}
+            Some(kind) => self.errors.push(format!(
+                "{ROSTER}: the row for '{id}' has Kind '{kind}', not 'person' or 'publication'"
+            )),
+        }
+
+        match self.entries.entry(id) {
+            Slot::Occupied(slot) => self.errors.push(format!(
+                "{ROSTER}: source id '{}' appears on more than one row: ids are unique",
+                slot.key()
+            )),
+            Slot::Vacant(slot) => {
+                slot.insert(Entry {
+                    bucket,
+                    notes: String::new(),
+                });
+            }
+        }
+    }
+
+    fn finish(mut self) -> Roster {
+        self.check_count();
+        if self.entries.is_empty() {
+            self.errors.push(format!(
                 "{ROSTER}: no source rows parsed: roster tables may have changed shape"
             ));
         }
-
-        // Roster tables are kept alphabetical by ID (vet-source), so a new row lands in one
-        // predictable place. Nothing about a 30-row table makes a misplaced row visible.
-        for (heading, ids) in &tables {
-            for pair in ids.windows(2) {
-                if pair[0] > pair[1] {
-                    errors.push(format!(
-                        "{ROSTER}: '{heading}' isn't sorted by id: '{}' follows '{}'",
-                        pair[1], pair[0]
-                    ));
-                }
-            }
-        }
-
-        for id in &note_ids {
-            match entries.get(id) {
-                // A notes section for an ID that no row declares is a leftover from a
-                // demotion or a typo, and would look authoritative while applying to nothing.
-                None => errors.push(format!(
-                    "{ROSTER}: '{NOTES_HEADING}' has a section for '{id}', which is on no roster table"
-                )),
-                // An opted-out source's notes go with it: the evidence was about work it asked
-                // us to stop citing, and its row and the decision log are all the roster keeps.
-                Some(entry) if entry.bucket == Bucket::OptedOut => errors.push(format!(
-                    "{ROSTER}: '{NOTES_HEADING}' has a section for '{id}', which has opted out: delete the section"
-                )),
-                Some(_) => {}
-            }
-        }
-
-        for pair in note_ids.windows(2) {
-            if pair[0] > pair[1] {
-                errors.push(format!(
-                    "{ROSTER}: '{NOTES_HEADING}' isn't sorted by id: '{}' follows '{}'",
-                    pair[1], pair[0]
-                ));
-            }
-        }
+        self.check_order();
+        self.check_notes();
 
         // The markings are read off the section, so fold it in before looking for them.
-        for (id, body) in notes {
-            if let Some(entry) = entries.get_mut(&id) {
+        for (id, body) in std::mem::take(&mut self.notes) {
+            if let Some(entry) = self.entries.get_mut(&id) {
                 entry.notes = body;
             }
         }
 
         let marked = |marker: &str| -> HashSet<String> {
-            entries
+            self.entries
                 .iter()
                 .filter(|(_, entry)| entry.notes.contains(marker))
                 .map(|(id, _)| id.clone())
                 .collect()
         };
         let discovery = marked(DISCOVERY_MARKER);
-
         // Rows admitted on track record but thin on depth: citable, never the only citation.
         let corroborate = marked(CORROBORATE_MARKER);
 
-        Self {
-            entries,
+        Roster {
             discovery,
             corroborate,
-            tables: tables.len(),
-            notes: note_ids.len(),
+            tables: self.tables.len(),
+            notes: self.note_ids.len(),
+            entries: self.entries,
+        }
+    }
+
+    fn check_count(&mut self) {
+        let expected = format!(
+            "{} sources: {} people and {} publications",
+            self.people + self.publications,
+            self.people,
+            self.publications
+        );
+        match &self.stated {
+            None => self.errors.push(format!(
+                "{ROSTER}: '## Citable' has no sentence of the form 'The table lists N sources: N people and N publications.'"
+            )),
+            Some(stated) if *stated != expected => self.errors.push(format!(
+                "{ROSTER}: '## Citable' says it lists {stated}, but the table has {expected}"
+            )),
+            Some(_) => {}
+        }
+    }
+
+    // Roster tables are kept alphabetical by ID (vet-source), so a new row lands in one
+    // predictable place. Nothing about a 30-row table makes a misplaced row visible.
+    fn check_order(&mut self) {
+        for (heading, ids) in &self.tables {
+            for pair in ids.windows(2).filter(|pair| pair[0] > pair[1]) {
+                self.errors.push(format!(
+                    "{ROSTER}: '{heading}' isn't sorted by id: '{}' follows '{}'",
+                    pair[1], pair[0]
+                ));
+            }
+        }
+    }
+
+    fn check_notes(&mut self) {
+        for id in &self.note_ids {
+            match self.entries.get(id) {
+                // A notes section for an ID that no row declares is a leftover from a
+                // demotion or a typo, and would look authoritative while applying to nothing.
+                None => self.errors.push(format!(
+                    "{ROSTER}: '{NOTES_HEADING}' has a section for '{id}', which is on no roster table"
+                )),
+                // An opted-out source's notes go with it: the evidence was about work it asked
+                // us to stop citing, and its row and the decision log are all the roster keeps.
+                Some(entry) if entry.bucket == Bucket::OptedOut => self.errors.push(format!(
+                    "{ROSTER}: '{NOTES_HEADING}' has a section for '{id}', which has opted out: delete the section"
+                )),
+                Some(_) => {}
+            }
+        }
+
+        for pair in self.note_ids.windows(2).filter(|pair| pair[0] > pair[1]) {
+            self.errors.push(format!(
+                "{ROSTER}: '{NOTES_HEADING}' isn't sorted by id: '{}' follows '{}'",
+                pair[1], pair[0]
+            ));
         }
     }
 }
@@ -414,7 +402,7 @@ fn check_citations(path: &str, ids: &[String], roster: &Roster, errors: &mut Vec
         };
 
         match entry.bucket {
-            Bucket::Watch => errors.push(format!(
+            Bucket::WatchList => errors.push(format!(
                 "{path}: source '{id}' is on the watch list and may not feed opinions or templates: corroborate with a citable source or admit it via vet-source"
             )),
             Bucket::OptedOut => errors.push(format!(
@@ -510,39 +498,46 @@ mod tests {
         )
     }
 
-    #[test]
-    fn no_roster_and_no_citations_is_clean() {
-        let report = run(&Fixture::new().repo());
-        assert_eq!(report.errors, Vec::<String>::new());
+    /// A repository with the roster and nothing that cites it, for a test to add to.
+    fn repository() -> Fixture {
+        Fixture::new()
+            .file(ROSTER, &roster())
+            .dir("opinions")
+            .dir("templates")
+    }
+
+    fn errors(fixture: &Fixture) -> Vec<String> {
+        run(&fixture.repo()).expect("readable files").errors
     }
 
     #[test]
-    fn a_citation_without_a_roster_is_a_finding() {
-        let fixture = Fixture::new().file("opinions/rust.md", &opinion("rust-docs", ""));
-        assert_eq!(run(&fixture.repo()).errors, ["AWESOME-HUMANS.md not found"]);
+    fn a_missing_roster_is_an_error() {
+        let fixture = Fixture::new()
+            .file("opinions/rust.md", &opinion("rust-docs", ""))
+            .dir("templates");
+        let error = run(&fixture.repo()).err().expect("no roster");
+        assert_eq!(error.to_string(), "can't read AWESOME-HUMANS.md");
     }
 
     #[test]
     fn citable_sources_are_clean() {
-        let fixture = Fixture::new()
-            .file(ROSTER, &roster())
-            .file("opinions/rust.md", &opinion("matklad, rust-docs", ""));
-        assert_eq!(run(&fixture.repo()).errors, Vec::<String>::new());
+        let fixture = repository().file("opinions/rust.md", &opinion("matklad, rust-docs", ""));
+        assert_eq!(errors(&fixture), Vec::<String>::new());
     }
 
     #[test]
     fn a_wrong_count_sentence_is_a_finding() {
-        let fixture = Fixture::new().file(ROSTER, &roster().replace("The table lists", "It lists"));
+        let fixture = repository().file(ROSTER, &roster().replace("The table lists", "It lists"));
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             [
                 "AWESOME-HUMANS.md: '## Citable' has no sentence of the form 'The table lists N sources: N people and N publications.'"
             ]
         );
 
-        let fixture = Fixture::new().file(ROSTER, &roster().replace("2 people", "3 people"));
+        let fixture = repository().file(ROSTER, &roster().replace("2 people", "3 people"));
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             [
                 "AWESOME-HUMANS.md: '## Citable' says it lists 3 sources: 3 people and 1 publications, but the table has 3 sources: 2 people and 1 publications"
             ]
@@ -552,9 +547,9 @@ mod tests {
     #[test]
     fn a_duplicate_roster_id_is_a_finding() {
         let duplicate = roster().replace("| `newcomer` |", "| `matklad` |");
-        let fixture = Fixture::new().file(ROSTER, &duplicate);
+        let fixture = repository().file(ROSTER, &duplicate);
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             ["AWESOME-HUMANS.md: source id 'matklad' appears on more than one row: ids are unique"]
         );
     }
@@ -562,9 +557,9 @@ mod tests {
     #[test]
     fn an_unsorted_table_is_a_finding() {
         let unsorted = roster().replace("`burntsushi`", "`zz-top`");
-        let fixture = Fixture::new().file(ROSTER, &unsorted);
+        let fixture = repository().file(ROSTER, &unsorted);
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             [
                 "AWESOME-HUMANS.md: 'Citable: quotable in opinions and templates' isn't sorted by id: 'matklad' follows 'zz-top'"
             ]
@@ -574,9 +569,9 @@ mod tests {
     #[test]
     fn an_orphaned_notes_section_is_a_finding() {
         let orphan = roster().replace("### `matklad`", "### `nobody`");
-        let fixture = Fixture::new().file(ROSTER, &orphan);
+        let fixture = repository().file(ROSTER, &orphan);
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             [
                 "AWESOME-HUMANS.md: '## Source notes' has a section for 'nobody', which is on no roster table"
             ]
@@ -585,13 +580,12 @@ mod tests {
 
     #[test]
     fn sources_that_cant_be_cited_are_findings() {
-        let fixture = Fixture::new()
-            .file(ROSTER, &roster())
+        let fixture = repository()
             .file("opinions/a.md", &opinion("newcomer, rust-docs", ""))
             .file("opinions/b.md", &opinion("matklad", ""))
             .file("opinions/c.md", &opinion("house, unknown", ""));
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             [
                 "opinions/a.md: source 'newcomer' is on the watch list and may not feed opinions or templates: corroborate with a citable source or admit it via vet-source",
                 "opinions/b.md: every citable source here is marked '**Corroborate.**': add a citable source that isn't, or drop the claim",
@@ -604,8 +598,7 @@ mod tests {
     #[test]
     fn a_house_profile_pairs_with_its_blocks() {
         let block = "/// house | simon-mckenna\n\n**House:** Deny warnings.\n\n///\n";
-        let fixture = Fixture::new()
-            .file(ROSTER, &roster())
+        let fixture = repository()
             .file(
                 "opinions/a.md",
                 &opinion("house:simon-mckenna, rust-docs", block),
@@ -620,7 +613,7 @@ mod tests {
                 &opinion("rust-docs", "**House:** Loose.\n"),
             );
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             [
                 "opinions/b.md: sources name house:simon-mckenna, but no house block here belongs to it",
                 "opinions/c.md: a house block belongs to simon-mckenna, but sources don't name house:simon-mckenna",
@@ -632,11 +625,9 @@ mod tests {
     #[test]
     fn a_house_region_needs_the_marking() {
         let template = "# awesome-humans/rust template | targets: rust-1.99 | last-reviewed: 2026-10-14 | sources: house:simon-mckenna, rust-docs\n# house:simon-mckenna begin\nwarnings = \"deny\"\n# house:simon-mckenna end\n";
-        let fixture = Fixture::new()
-            .file(ROSTER, &roster())
-            .file("templates/Cargo.toml", template);
+        let fixture = repository().file("templates/Cargo.toml", template);
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             [
                 "templates/Cargo.toml:2: the house region for simon-mckenna doesn't contain '**House:**'"
             ]
