@@ -21,7 +21,9 @@
 //! reader who chooses it. A template with house regions shows its default copy, with each
 //! profile's copy in a house block below it. Agents get the same choice as files: `llms.txt`
 //! links copies with every house block and region removed, under `raw/none/`, and
-//! `llms-<profile>.txt` links copies with only that profile's, under `raw/<profile>/`.
+//! `llms-<profile>.txt` links copies with only that profile's, under `raw/<profile>/`. Each
+//! copy of an opinion has a citation-free copy beside it, `<name>.citation-free.md.txt`, which
+//! the llms files list first, for applying the rules, and the cited copies after, for research.
 //!
 //! The repository gains the roster, opinions, templates, and skills phase by phase (PLAN.md),
 //! so a part that doesn't exist yet stages no pages and no navigation, rather than failing.
@@ -40,7 +42,7 @@ use serde_json::{Map, Value, json};
 
 use crate::repo::{self, Repo};
 use crate::validate_sources::ROSTER;
-use crate::{export_diagrams, frontmatter, house};
+use crate::{citations, export_diagrams, frontmatter, house};
 
 pub const ECOSYSTEM: &str = "rust";
 const ECOSYSTEM_NAME: &str = "Rust";
@@ -342,7 +344,9 @@ impl Site<'_> {
         // template gets one with every house block or region removed, under raw/none/, and one
         // per profile it holds, with only that profile's. Any other file gets the one copy,
         // unchanged. A Markdown file's copy ends in .md.txt, because the site renders every
-        // .md file as a page, and its relative links point at the other copies.
+        // .md file as a page, and its relative links point at the other copies. Each copy of
+        // an opinion has a citation-free copy beside it, which llms.txt links for applying
+        // the rules, and whose links to other opinions go to their citation-free copies.
         let mut taken: HashMap<String, String> = HashMap::new();
         for (path, found) in self.copied.clone() {
             let Some(text) = self.read(&path) else {
@@ -367,8 +371,15 @@ impl Site<'_> {
                 } else {
                     text.clone()
                 };
+                // An opinion also gets a citation-free copy beside each one, for an agent that
+                // applies the rules rather than checks them.
+                if is_opinion(&path) {
+                    let free = citations::strip(&copy);
+                    let free = self.absolute_links(&path, &free, profile, true);
+                    self.write(&citation_free_page(&path, profile), &free);
+                }
                 let copy = if repo::has_extension(&path, "md") {
-                    self.absolute_links(&path, &copy, profile)
+                    self.absolute_links(&path, &copy, profile, false)
                 } else {
                     copy
                 };
@@ -843,17 +854,19 @@ impl Site<'_> {
         for profile in
             std::iter::once(None).chain(profiles.iter().map(|profile| Some(profile.as_str())))
         {
-            let opinion_links = scope
-                .iter()
-                .map(|(title, path, summary)| {
-                    format!(
-                        "- [{title}]({}): {}",
-                        self.raw_link(path, profile),
-                        summary.trim()
-                    )
-                })
-                .collect::<Vec<_>>()
-                .join("\n");
+            // Each opinion is listed twice: the citation-free copy to apply its rules, and the
+            // cited copy to research a question or check a claim against its sources.
+            let opinion_links = |link: &dyn Fn(&str) -> String| {
+                scope
+                    .iter()
+                    .map(|(title, path, summary)| {
+                        format!("- [{title}]({}): {}", link(path), summary.trim())
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            };
+            let cited_links = opinion_links(&|path| self.raw_link(path, profile));
+            let opinion_links = opinion_links(&|path| self.citation_free_link(path, profile));
             let template_links = templates
                 .iter()
                 .map(|template| {
@@ -882,7 +895,7 @@ impl Site<'_> {
             for (heading, intro, links) in [
                 (
                     "opinions",
-                    "Follow these when writing or reviewing Rust code. In an existing project, keep the versions it targets unless the task asks to change them. In an empty repository, target the versions in each file's `targets:` frontmatter. Never silently downgrade to an older one.",
+                    "Follow these when writing or reviewing Rust code. In an existing project, keep the versions it targets unless the task asks to change them. In an empty repository, target the versions in each file's `targets:` frontmatter. Never silently downgrade to an older one. These are the citation-free copies, which leave out the inline citations, for applying the rules. To research a question, or to check a rule against its sources, read that opinion's cited copy under Cited Rust opinions instead.",
                     &opinion_links,
                 ),
                 (
@@ -906,6 +919,13 @@ impl Site<'_> {
 
             if profile.is_none() {
                 llms += &profile_links(profiles);
+            }
+
+            if !cited_links.is_empty() {
+                let _ = writeln!(
+                    llms,
+                    "\n## Cited {ECOSYSTEM_NAME} opinions\n\nThe same opinions, with each claim's citation inline. To research a question, or to check a rule against its sources, read an opinion's copy here. To apply the rules, read its citation-free copy above instead. Read one copy of an opinion, not both.\n\n{cited_links}"
+                );
             }
 
             // llmstxt.org puts the Optional section last, so an agent short of context can
@@ -1273,9 +1293,15 @@ impl Site<'_> {
     // A raw copy is served from rust/raw/<profile>/, where a relative link to another file in
     // the repository leads nowhere, so each one becomes absolute: the file raw_link gives, or
     // the GitHub tree for a directory with no page on the site. A link to a shared convention
-    // on GitHub becomes its copy on the site. Fenced code blocks are left
-    // alone.
-    fn absolute_links(&self, source: &str, text: &str, profile: Option<&str>) -> String {
+    // on GitHub becomes its copy on the site. In a citation-free copy, a link to an opinion
+    // goes to that opinion's citation-free copy. Fenced code blocks are left alone.
+    fn absolute_links(
+        &self,
+        source: &str,
+        text: &str,
+        profile: Option<&str>,
+        citation_free: bool,
+    ) -> String {
         let mut fenced = false;
         let lines: Vec<String> = text
             .split('\n')
@@ -1316,6 +1342,8 @@ impl Site<'_> {
                         let url =
                             if self.repo.is_dir(&resolved) && !self.pages.contains_key(&resolved) {
                                 github(&resolved, true)
+                            } else if citation_free && is_opinion(&resolved) {
+                                self.citation_free_link(&resolved, profile)
                             } else {
                                 self.raw_link(&resolved, profile)
                             };
@@ -1341,6 +1369,18 @@ impl Site<'_> {
         };
         let profile = profile.filter(|profile| found.iter().any(|other| other == profile));
         format!("{SITE_URL}{}", raw_page(path, profile))
+    }
+
+    // The citation-free copy of an opinion an agent reads for a profile, or for the default
+    // with None, which is the default's when none of the opinion's house opinions are this
+    // profile's, as with raw_link.
+    fn citation_free_link(&self, path: &str, profile: Option<&str>) -> String {
+        let profile = profile.filter(|profile| {
+            self.copied
+                .get(path)
+                .is_some_and(|found| found.iter().any(|other| other == profile))
+        });
+        format!("{SITE_URL}{}", citation_free_page(path, profile))
     }
 
     fn read(&mut self, path: &str) -> Option<String> {
@@ -1441,6 +1481,23 @@ fn raw_page(path: &str, profile: Option<&str>) -> String {
         "{ECOSYSTEM}/raw/{}/{name}{suffix}",
         profile.unwrap_or(NO_PROFILE)
     )
+}
+
+// Where an opinion's citation-free copy for a profile, or the default with None, lands: beside
+// its cited copy, as <name>.citation-free.md.txt.
+fn citation_free_page(path: &str, profile: Option<&str>) -> String {
+    let stem = path.strip_suffix(".md").unwrap_or(path);
+    format!(
+        "{ECOSYSTEM}/raw/{}/{stem}.citation-free.md.txt",
+        profile.unwrap_or(NO_PROFILE)
+    )
+}
+
+// Whether a repository path is an opinion, which alone has a citation-free copy.
+fn is_opinion(path: &str) -> bool {
+    path.strip_prefix(repo::OPINIONS)
+        .and_then(|rest| rest.strip_prefix('/'))
+        .is_some_and(|name| !name.contains('/') && repo::has_extension(name, "md"))
 }
 
 // The address the site serves a staged page at: a directory per page, and the directory
@@ -1886,6 +1943,79 @@ mod tests {
                 {"id": "matklad", "name": "Alex Kladov", "kind": "person", "url": "https://matklad.github.io/", "standing": "citable", "marking": "corroborate", "focus": "Tooling", "since": "2017"},
                 {"id": "rust-docs", "name": "The Rust Programming Language", "kind": "publication", "url": "https://doc.rust-lang.org/", "standing": "citable", "focus": "Language", "since": "~2015"}
             ])
+        );
+    }
+
+    #[test]
+    fn each_copy_of_an_opinion_has_a_citation_free_copy_beside_it() {
+        let readme = README_TEXT.replace(
+            "- **[Rust](opinions/rust.md):** the language\n",
+            "- **[Rust](opinions/rust.md):** the language\n- **[Async](opinions/async.md):** async code\n",
+        );
+        let fixture = Fixture::new()
+            .file("README.md", &readme)
+            .file("AGENTS.md", "# Agents\n")
+            .file("HOUSE-OPINIONS.md", "# House opinions\n")
+            .file(ROSTER, ROSTER_TEXT)
+            .file(
+                "skills/vet-source/SKILL.md",
+                "---\nname: vet-source\n---\n\n# Vet a source\n",
+            )
+            .file("opinions/rust.md", OPINION)
+            .file(
+                "opinions/async.md",
+                "---\ntargets: [rust-1.99]\nlast-reviewed: 2026-10-14\nsources: [matklad]\n---\n\n# Async\n\nRun it on Tokio ([matklad: Title](../AWESOME-HUMANS.md#matklad-citable-corroborate)), as [rust.md](rust.md#rust) says.\n",
+            )
+            .file(
+                "templates/.cargo/config.toml",
+                "# awesome-humans/rust template | sources: rust-docs\n[build]\n",
+            );
+        let errors = run(&fixture.repo(), &fixture.path().join("out"));
+        assert_eq!(errors, Vec::<String>::new());
+
+        assert_eq!(
+            staged(
+                &fixture,
+                "rust/raw/none/opinions/async.citation-free.md.txt"
+            ),
+            "---\ntargets: [rust-1.99]\nlast-reviewed: 2026-10-14\nsources: [matklad]\n---\n\n# Async\n\nRun it on Tokio, as [rust.md](https://awesome-humans.net/rust/raw/none/opinions/rust.citation-free.md.txt#rust) says.\n"
+        );
+        let free = staged(
+            &fixture,
+            "rust/raw/simon-mckenna/opinions/rust.citation-free.md.txt",
+        );
+        assert!(free.contains("Use edition 2024, and start from [the config](https://awesome-humans.net/rust/raw/none/templates/cargo/config.toml)."), "{free}");
+        assert!(free.contains("**House:** Deny warnings."), "{free}");
+        // The cited copy keeps its citations, and links the cited copy of another opinion.
+        assert!(
+            staged(&fixture, "rust/raw/none/opinions/async.md.txt")
+                .contains("([matklad: Title](https://awesome-humans.net/rust/raw/none/AWESOME-HUMANS.md.txt#matklad-citable-corroborate)), as [rust.md](https://awesome-humans.net/rust/raw/none/opinions/rust.md.txt#rust) says.")
+        );
+
+        let llms = staged(&fixture, "rust/llms.txt");
+        let cited = llms
+            .find("\n## Cited Rust opinions\n")
+            .expect("a cited section");
+        assert!(
+            llms[..cited].contains("- [Async](https://awesome-humans.net/rust/raw/none/opinions/async.citation-free.md.txt): async code"),
+            "{llms}"
+        );
+        assert!(
+            llms[cited..].contains("- [Async](https://awesome-humans.net/rust/raw/none/opinions/async.md.txt): async code"),
+            "{llms}"
+        );
+        assert!(
+            cited < llms.find("\n## Optional\n").expect("Optional"),
+            "{llms}"
+        );
+        let profile = staged(&fixture, "rust/llms-simon-mckenna.txt");
+        assert!(
+            profile.contains("- [Rust](https://awesome-humans.net/rust/raw/simon-mckenna/opinions/rust.citation-free.md.txt): the language"),
+            "{profile}"
+        );
+        assert!(
+            profile.contains("- [Async](https://awesome-humans.net/rust/raw/none/opinions/async.citation-free.md.txt): async code"),
+            "{profile}"
         );
     }
 

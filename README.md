@@ -114,6 +114,7 @@ In this repository, each house opinion is a marked block beside the sourced text
 ├── xtask/src/                ← this repository's own CI checks, one subcommand each
 │   ├── build_site.rs
 │   ├── build_templates.rs
+│   ├── citations.rs          ← build-site's citation-free opinion copies
 │   ├── comment_header.rs     ← shared module: template headers
 │   ├── export_diagrams.rs
 │   ├── frontmatter.rs        ← shared module: YAML frontmatter
