@@ -3,17 +3,15 @@
 //! under `skills/` has a row in the Maintenance via skills table, and none of those three
 //! places points at something that no longer exists. All three are held to their order too:
 //! Scope by title, the tree by file name, and the skills table by skill name.
-//!
-//! A section is required only once the directory it indexes exists, because this repository
-//! gains `opinions/` and `skills/` phase by phase (PLAN.md).
 
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
+use anyhow::Result;
 use regex::Regex;
 
 use crate::Report;
-use crate::repo::{self, Repo};
+use crate::repo::{self, Repo, RepoPath};
 
 const README: &str = "README.md";
 const FAILURE: &str = "README index validation failed:";
@@ -51,56 +49,44 @@ static TABLE_ID: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\A(?:\[\s*)?`([\w.-]+)`(?:\s*\]\([^)]*\))?\z").expect("valid pattern")
 });
 
-pub fn run(repo: &Repo) -> Report {
-    let Ok(readme) = repo.read(README) else {
-        return Report {
-            failure: FAILURE,
-            errors: vec!["README.md not found".into()],
-            summary: String::new(),
-        };
-    };
-
+pub fn run(repo: &Repo) -> Result<Report> {
+    let readme = repo.read(README)?;
     let mut errors = Vec::new();
-    let has_opinions = repo.is_dir(repo::OPINIONS);
-    let has_skills = repo.is_dir(repo::SKILLS);
 
     let scope = section(&readme, "Scope");
     let layout = section(&readme, "Repository layout");
     let skills_table = section(&readme, "Maintenance via skills");
 
-    for (name, body, required) in [
-        ("Scope", scope, true),
-        ("Repository layout", layout, true),
-        ("Maintenance via skills", skills_table, has_skills),
+    for (name, body) in [
+        ("Scope", scope),
+        ("Repository layout", layout),
+        ("Maintenance via skills", skills_table),
     ] {
-        if required && body.is_none() {
+        if body.is_none() {
             errors.push(format!(
                 "README.md: '## {name}' section not found: the index checks below can't run"
             ));
         }
     }
 
-    let opinions = repo.opinions();
-    if has_opinions && opinions.is_empty() {
+    let opinions = repo.opinions()?;
+    if opinions.is_empty() {
         errors.push(format!("no markdown files found under {}/", repo::OPINIONS));
     }
 
-    let paths: BTreeSet<&str> = opinions.iter().map(String::as_str).collect();
-    let names: BTreeSet<&str> = opinions
-        .iter()
-        .filter_map(|path| path.strip_prefix("opinions/"))
-        .collect();
+    let paths: BTreeSet<&str> = opinions.iter().map(RepoPath::as_str).collect();
+    let names: BTreeSet<&str> = opinions.iter().map(RepoPath::file_name).collect();
 
     if let Some(scope) = scope {
         check_scope(scope, &paths, &mut errors);
     }
 
     if let Some(layout) = layout {
-        check_layout(layout, &names, has_opinions, &mut errors);
+        check_layout(layout, &names, &mut errors);
     }
 
-    let skills = repo.skills();
-    if has_skills && skills.is_empty() {
+    let skills = repo.skills()?;
+    if skills.is_empty() {
         errors.push(format!(
             "no skill directories found under {}/",
             repo::SKILLS
@@ -111,7 +97,7 @@ pub fn run(repo: &Repo) -> Report {
         check_skills(table, &skills, &mut errors);
     }
 
-    Report {
+    Ok(Report {
         failure: FAILURE,
         errors,
         summary: format!(
@@ -119,7 +105,7 @@ pub fn run(repo: &Repo) -> Report {
             opinions.len(),
             skills.len()
         ),
-    }
+    })
 }
 
 fn check_scope(scope: &str, paths: &BTreeSet<&str>, errors: &mut Vec<String>) {
@@ -177,15 +163,10 @@ fn check_scope(scope: &str, paths: &BTreeSet<&str>, errors: &mut Vec<String>) {
     }
 }
 
-fn check_layout(
-    layout: &str,
-    names: &BTreeSet<&str>,
-    has_opinions: bool,
-    errors: &mut Vec<String>,
-) {
+fn check_layout(layout: &str, names: &BTreeSet<&str>, errors: &mut Vec<String>) {
     let listed = tree_opinions(layout);
 
-    if has_opinions && listed.is_empty() {
+    if listed.is_empty() {
         errors.push(format!(
             "README.md: Repository layout tree has no `{}/` node: the tree check can't run",
             repo::OPINIONS
@@ -326,17 +307,20 @@ mod tests {
 
     #[test]
     fn a_complete_index_is_clean() {
-        assert_eq!(
-            run(&fixture(README_TEXT).repo()).errors,
-            Vec::<String>::new()
-        );
+        assert_eq!(errors(&fixture(README_TEXT)), Vec::<String>::new());
+    }
+
+    fn errors(fixture: &Fixture) -> Vec<String> {
+        run(&fixture.repo()).expect("readable files").errors
     }
 
     #[test]
-    fn a_readme_before_opinions_and_skills_exist_is_clean() {
-        let readme = "# Rust\n\n## Scope\n\nNone yet.\n\n## Repository layout\n\n```text\n├── README.md\n```\n";
-        let fixture = Fixture::new().file("README.md", readme);
-        assert_eq!(run(&fixture.repo()).errors, Vec::<String>::new());
+    fn a_missing_skills_directory_is_an_error() {
+        let fixture = Fixture::new()
+            .file("README.md", README_TEXT)
+            .file("opinions/rust.md", "");
+        let error = run(&fixture.repo()).err().expect("no skills/");
+        assert_eq!(error.to_string(), "can't list skills/");
     }
 
     #[test]
@@ -346,7 +330,7 @@ mod tests {
             "- **[Rust](opinions/rust.md):** the language\n- **[Error handling](opinions/error-handling.md):** errors\n",
         );
         assert_eq!(
-            run(&fixture(&readme).repo()).errors,
+            errors(&fixture(&readme)),
             ["README.md: Scope isn't sorted by title: 'Error handling' follows 'Rust'"]
         );
     }
@@ -358,7 +342,7 @@ mod tests {
             "- **Crates:** covered above\n- **[Testing](opinions/testing.md):** tests\n",
         );
         let fixture = fixture(&readme).file("opinions/testing.md", "");
-        let errors = run(&fixture.repo()).errors;
+        let errors = errors(&fixture);
         assert!(errors.contains(&"README.md: Scope bullet 'Testing' follows the unlinked 'Crates' bullet: unlinked bullets stay last".to_string()), "{errors:?}");
     }
 
@@ -366,7 +350,7 @@ mod tests {
     fn an_opinion_missing_from_the_index_is_a_finding() {
         let fixture = fixture(README_TEXT).file("opinions/testing.md", "");
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             [
                 "README.md: Scope has no bullet linking to opinions/testing.md: add one when adding an opinion",
                 "README.md: Repository layout tree doesn't list opinions/testing.md",
@@ -382,7 +366,7 @@ mod tests {
             .file("skills/audit-freshness/SKILL.md", "")
             .file("skills/vet-source/SKILL.md", "");
         assert_eq!(
-            run(&fixture.repo()).errors,
+            errors(&fixture),
             [
                 "README.md: Scope links to opinions/error-handling.md, which no longer exists: drop or repoint the bullet",
                 "README.md: Repository layout tree lists opinions/error-handling.md, which no longer exists",
@@ -397,7 +381,7 @@ mod tests {
             "| [`vet-source`](skills/vet-source/SKILL.md) | Vet |\n| [`audit-freshness`](skills/audit-freshness/SKILL.md) | Report |\n",
         );
         assert_eq!(
-            run(&fixture(&readme).repo()).errors,
+            errors(&fixture(&readme)),
             [
                 "README.md: 'Maintenance via skills' table isn't sorted by skill name: `audit-freshness` follows `vet-source`"
             ]
@@ -405,10 +389,10 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_skills_section_is_a_finding_once_skills_exist() {
+    fn a_missing_skills_section_is_a_finding() {
         let readme = README_TEXT.replace("## Maintenance via skills", "## Skills");
         assert_eq!(
-            run(&fixture(&readme).repo()).errors,
+            errors(&fixture(&readme)),
             [
                 "README.md: '## Maintenance via skills' section not found: the index checks below can't run"
             ]
@@ -422,7 +406,7 @@ mod tests {
             "│   ├── rust.md\n│   └── error-handling.md\n",
         );
         assert_eq!(
-            run(&fixture(&readme).repo()).errors,
+            errors(&fixture(&readme)),
             [
                 "README.md: Repository layout tree isn't sorted under `opinions/`: error-handling.md follows rust.md"
             ]

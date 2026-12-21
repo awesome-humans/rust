@@ -16,13 +16,14 @@
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::io;
 use std::path::Path;
 use std::process::{Command, ExitStatus, Stdio};
 
+use anyhow::{Context as _, Result};
+
 use crate::Report;
-use crate::house;
-use crate::repo::{self, Repo};
+use crate::house::{self, Profile};
+use crate::repo::{self, Repo, RepoPath};
 
 /// The default profile, which has no house opinions. Its copy goes under `<out>/none/`.
 const NO_PROFILE: &str = "none";
@@ -79,97 +80,105 @@ const STAGES: &[Stage] = &[
 
 /// Assembles each profile's copy under `out` and runs the pipeline on it, stopping at the
 /// first stage that fails.
-pub fn run(repo: &Repo, out: &Path) -> Report {
+pub fn run(repo: &Repo, out: &Path) -> Result<Report> {
     let mut report = Report {
         failure: "Template build failed:",
         errors: Vec::new(),
         summary: String::new(),
     };
 
-    let templates = repo.template_files();
+    let templates = repo.template_files()?;
     if templates.is_empty() {
         report
             .errors
             .push(format!("{}/: no templates to build", repo::TEMPLATES));
-        return report;
+        return Ok(report);
     }
 
-    let profiles = profiles(repo, &templates, &mut report.errors);
+    let profiles = profiles(repo, &templates, &mut report.errors)?;
     if !report.errors.is_empty() {
-        return report;
+        return Ok(report);
     }
 
     for profile in &profiles {
-        let root = out.join(profile);
-        if let Err(error) = assemble(repo, &templates, profile, &root) {
-            report
-                .errors
-                .push(format!("{}: can't be written: {error}", root.display()));
-            return report;
-        }
+        let name = directory(profile.as_ref());
+        let root = out.join(name);
+        assemble(repo, &templates, profile.as_ref(), &root)
+            .with_context(|| format!("can't write {}", root.display()))?;
 
-        println!("== {profile}: assembled in {}", root.display());
+        println!("== {name}: assembled in {}", root.display());
         for stage in STAGES {
             let command = format!("cargo {}", stage.arguments.join(" "));
-            println!("== {profile}: {command}");
+            println!("== {name}: {command}");
             if let Err(reason) = cargo(&root, stage) {
                 report.errors.push(format!(
-                    "{command} {reason} for the {profile} copy, in {}",
+                    "{command} {reason} for the {name} copy, in {}",
                     root.display()
                 ));
-                return report;
+                return Ok(report);
             }
         }
     }
 
+    let names: Vec<&str> = profiles
+        .iter()
+        .map(|profile| directory(profile.as_ref()))
+        .collect();
     report.summary = format!(
         "The templates build, test, and pass Clippy and rustfmt as {} {}: {}.",
-        profiles.len(),
-        if profiles.len() == 1 {
-            "copy"
-        } else {
-            "copies"
-        },
-        profiles.join(", ")
+        names.len(),
+        if names.len() == 1 { "copy" } else { "copies" },
+        names.join(", ")
     );
-    report
+    Ok(report)
 }
 
-/// The default profile, then every profile with a region in any template, sorted.
-fn profiles(repo: &Repo, templates: &[String], errors: &mut Vec<String>) -> Vec<String> {
+/// The directory a profile's copy goes in, which is `none` for the default.
+fn directory(profile: Option<&Profile>) -> &str {
+    profile.map_or(NO_PROFILE, Profile::as_str)
+}
+
+/// The default profile, as `None`, then every profile with a region in any template, sorted.
+fn profiles(
+    repo: &Repo,
+    templates: &[RepoPath],
+    errors: &mut Vec<String>,
+) -> Result<Vec<Option<Profile>>> {
     let mut found = BTreeSet::new();
     for path in templates {
-        match repo.read(path) {
-            Ok(text) => found.extend(house::profiles(path, &text, errors)),
-            Err(error) => errors.push(format!("{path}: can't be read: {error}")),
-        }
+        found.extend(house::profiles(path.as_str(), &repo.read(path)?, errors));
     }
-
-    std::iter::once(NO_PROFILE.to_string())
-        .chain(found)
-        .collect()
+    Ok(std::iter::once(None)
+        .chain(found.into_iter().map(Some))
+        .collect())
 }
 
 /// Writes one profile's copy of every template into `root`, replacing what was there, so a
 /// file a template no longer ships, or the last run's member, can't pass for this run's.
-fn assemble(repo: &Repo, templates: &[String], profile: &str, root: &Path) -> io::Result<()> {
+fn assemble(
+    repo: &Repo,
+    templates: &[RepoPath],
+    profile: Option<&Profile>,
+    root: &Path,
+) -> Result<()> {
     if root.exists() {
         fs::remove_dir_all(root)?;
     }
 
-    let kept = (profile != NO_PROFILE).then_some(profile);
     for path in templates {
         let relative = path
+            .as_str()
             .strip_prefix(repo::TEMPLATES)
-            .unwrap_or(path)
+            .unwrap_or(path.as_str())
             .trim_start_matches('/');
         let destination = root.join(relative);
         if let Some(parent) = destination.parent() {
             fs::create_dir_all(parent)?;
         }
+        let text = repo.read(path)?;
         fs::write(
             destination,
-            house::for_profile(path, &repo.read(path)?, kept),
+            house::for_profile(path.as_str(), &text, profile),
         )?;
     }
 
@@ -242,6 +251,14 @@ mod tests {
     const CARGO: &str = "# awesome-humans/rust template | sources: house:alice, rust-docs\n[workspace]\nmembers = []\n# house:alice begin\n# **House:** Alice's.\n[workspace.lints.rust]\nunsafe_code = \"forbid\"\n# house:alice end\n";
     const CONFIG: &str = "# awesome-humans/rust template | sources: house:bob, rust-docs\n[build]\n# house:bob begin\n# **House:** Bob's.\nwarnings = \"deny\"\n# house:bob end\n";
 
+    fn templates(repo: &Repo) -> Vec<RepoPath> {
+        repo.template_files().expect("templates/")
+    }
+
+    fn profile(id: &str) -> Profile {
+        Profile::new(id).expect("valid profile")
+    }
+
     fn fixture() -> Fixture {
         Fixture::new()
             .file("templates/Cargo.toml", CARGO)
@@ -254,8 +271,8 @@ mod tests {
         let repo = fixture.repo();
         let mut errors = Vec::new();
         assert_eq!(
-            profiles(&repo, &repo.template_files(), &mut errors),
-            ["none", "alice", "bob"]
+            profiles(&repo, &templates(&repo), &mut errors).expect("readable"),
+            [None, Some(profile("alice")), Some(profile("bob"))]
         );
         assert!(errors.is_empty(), "{errors:?}");
     }
@@ -266,7 +283,7 @@ mod tests {
             Fixture::new().file("templates/Cargo.toml", "# header\n# house:alice begin\n");
         let repo = fixture.repo();
         let mut errors = Vec::new();
-        profiles(&repo, &repo.template_files(), &mut errors);
+        profiles(&repo, &templates(&repo), &mut errors).expect("readable");
         assert_eq!(errors, ["templates/Cargo.toml:2: house:alice never closes"]);
     }
 
@@ -275,7 +292,7 @@ mod tests {
         let fixture = fixture();
         let repo = fixture.repo();
         let root = fixture.path().join("out/none");
-        assemble(&repo, &repo.template_files(), "none", &root).expect("assembled");
+        assemble(&repo, &templates(&repo), None, &root).expect("assembled");
         assert_eq!(
             fs::read_to_string(root.join("Cargo.toml")).expect("copy"),
             "# awesome-humans/rust template | sources: rust-docs\n[workspace]\nmembers = []\n"
@@ -291,7 +308,7 @@ mod tests {
         let fixture = fixture();
         let repo = fixture.repo();
         let root = fixture.path().join("out/bob");
-        assemble(&repo, &repo.template_files(), "bob", &root).expect("assembled");
+        assemble(&repo, &templates(&repo), Some(&profile("bob")), &root).expect("assembled");
         assert_eq!(
             fs::read_to_string(root.join("Cargo.toml")).expect("copy"),
             "# awesome-humans/rust template | sources: rust-docs\n[workspace]\nmembers = []\n"
@@ -307,7 +324,7 @@ mod tests {
         let fixture = fixture().file("out/none/crates/example/Cargo.toml", "[package]\n");
         let repo = fixture.repo();
         let root = fixture.path().join("out/none");
-        assemble(&repo, &repo.template_files(), "none", &root).expect("assembled");
+        assemble(&repo, &templates(&repo), None, &root).expect("assembled");
         assert!(!root.join("crates").exists());
     }
 
@@ -326,8 +343,8 @@ mod tests {
 
     #[test]
     fn run_reports_a_repository_without_templates() {
-        let fixture = Fixture::new();
-        let report = run(&fixture.repo(), &fixture.path().join("out"));
+        let fixture = Fixture::new().dir("templates");
+        let report = run(&fixture.repo(), &fixture.path().join("out")).expect("templates/");
         assert_eq!(report.errors, ["templates/: no templates to build"]);
     }
 }

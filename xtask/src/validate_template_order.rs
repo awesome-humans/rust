@@ -11,10 +11,11 @@
 
 use std::sync::LazyLock;
 
+use anyhow::Result;
 use regex::Regex;
 
 use crate::Report;
-use crate::repo::{self, Repo};
+use crate::repo::{Repo, RepoPath};
 
 const DEPENDENCY_TABLES: &[&str] = &["dependencies", "dev-dependencies", "build-dependencies"];
 
@@ -24,31 +25,28 @@ static TABLE: LazyLock<Regex> =
 static KEY: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"^([A-Za-z0-9_-]+|"[^"]+")\s*="#).expect("valid pattern"));
 
-pub fn run(repo: &Repo) -> Report {
+pub fn run(repo: &Repo) -> Result<Report> {
     let mut errors = Vec::new();
     let mut groups = 0;
 
-    let templates: Vec<String> = repo
-        .template_files()
+    let templates: Vec<RepoPath> = repo
+        .template_files()?
         .into_iter()
-        .filter(|path| repo::has_extension(path, "toml"))
+        .filter(|path| path.has_extension("toml"))
         .collect();
 
     for path in &templates {
-        match repo.read(path) {
-            Ok(text) => groups += check(path, &text, &mut errors),
-            Err(error) => errors.push(format!("{path}: can't be read: {error}")),
-        }
+        groups += check(path.as_str(), &repo.read(path)?, &mut errors);
     }
 
-    Report {
+    Ok(Report {
         failure: "Template order validation failed:",
         errors,
         summary: format!(
             "All {groups} sortable key groups in {} TOML templates are in order.",
             templates.len()
         ),
-    }
+    })
 }
 
 /// Checks one file, adds a finding for each group out of order, and returns how many groups
@@ -144,7 +142,7 @@ mod tests {
 
     fn errors(text: &str) -> Vec<String> {
         let fixture = Fixture::new().file("templates/Cargo.toml", text);
-        run(&fixture.repo()).errors
+        run(&fixture.repo()).expect("readable files").errors
     }
 
     #[test]
@@ -153,7 +151,7 @@ mod tests {
             "templates/Cargo.toml",
             "[workspace.lints.clippy]\n# A comment stays with its key.\nallow_attributes = \"warn\"\nManual_let_else = \"warn\"\n\n[dependencies]\nregex = \"1\"\nserde = { version = \"1\" }\n",
         );
-        let report = run(&fixture.repo());
+        let report = run(&fixture.repo()).expect("readable files");
         assert_eq!(report.errors, Vec::<String>::new());
         assert_eq!(
             report.summary,

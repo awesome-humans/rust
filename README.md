@@ -112,7 +112,7 @@ In this repository, each house opinion is a marked block beside the sourced text
 │   ├── rust-toolchain.toml
 │   └── rustfmt.toml
 ├── xtask/src/                ← this repository's own CI checks, one subcommand each
-│   ├── build_site.rs
+│   ├── build_site/           ← build-site, one module per part of the site
 │   ├── build_templates.rs
 │   ├── citations.rs          ← build-site's citation-free opinion copies
 │   ├── comment_header.rs     ← shared module: template headers
@@ -121,6 +121,7 @@ In this repository, each house opinion is a marked block beside the sourced text
 │   ├── house.rs              ← shared module: house blocks and regions
 │   ├── main.rs               ← the subcommands and their exit codes
 │   ├── repo.rs               ← shared module: the repository's files
+│   ├── roster.rs             ← shared module: the roster's tables
 │   ├── validate_metadata.rs
 │   ├── validate_readme_index.rs
 │   ├── validate_sources.rs
