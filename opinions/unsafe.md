@@ -76,6 +76,8 @@ mod tests {
 
 A `pub` field, or a `pub fn` that removes elements, would make `first` unsound without changing the `unsafe` line. That's why a review of `unsafe` code reads the whole module, not the diff. For a wrapper around a file descriptor, [api-design.md: Signatures and types](api-design.md#signatures-and-types) says which owned and borrowed types it takes.
 
+For the workspace's `unsafe_code` level, and how the crate that holds such a module sets its own, see [security.md: `unsafe` code](security.md#unsafe-code).
+
 - **Don't trust safe code you don't control.** `BTreeMap` must stay sound when an `Ord` implementation misbehaves, because a safe trait implementation can't be relied on for memory safety ([The Rustonomicon: How Safe and Unsafe Interact](https://doc.rust-lang.org/nomicon/safe-unsafe-meaning.html)). The same applies to `Clone`, `Drop`, `Deref`, and any closure the module calls.
 
 ### Documenting `unsafe`

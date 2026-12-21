@@ -4,9 +4,9 @@ last-reviewed: 2026-11-29
 sources: [anssi-rust, rust-docs]
 ---
 
-# Unsafe: ANSSI's rules, the workspace `unsafe_code` level, and the Clippy safety lints
+# Unsafe: ANSSI's rules, the Clippy safety lints, and AddressSanitizer
 
-`resolve-research` promoted most of this topic into [opinions/unsafe.md](../opinions/unsafe.md) on 2026-12-18: what `unsafe` promises, the module as the soundness boundary, `SAFETY` comments and `unsafe_op_in_unsafe_fn`, the raw-pointer and provenance APIs, FFI signatures and `cargo-careful`, and Miri. No template changed. Four parts are blocked, and each says what it's waiting for. The findings below are from the 2026-11-29 scan, and weren't checked again except where a date says so.
+`resolve-research` promoted most of this topic into [opinions/unsafe.md](../opinions/unsafe.md) on 2026-12-18: what `unsafe` promises, the module as the soundness boundary, `SAFETY` comments and `unsafe_op_in_unsafe_fn`, the raw-pointer and provenance APIs, FFI signatures and `cargo-careful`, and Miri. No template changed. On 2026-12-21, awesome-humans/rust#188 settled the workspace `unsafe_code` level in [opinions/security.md](../opinions/security.md#unsafe-code), from `anssi-rust`'s LANG-UNSAFE. Three parts are blocked, and each says what it's waiting for. The findings below are from the 2026-11-29 scan, and weren't checked again except where a date says so.
 
 ## ANSSI's rules on when to write `unsafe`, and on FFI
 
@@ -28,18 +28,6 @@ sources: [anssi-rust, rust-docs]
 | FFI-NOPANIC (recommendation)         | Don't let a panic cross the boundary                                                                                                                            |
 
 The opinion states the 1.81 fact that a panic out of an `extern "C"` function aborts, but not FFI-NOPANIC's rule to catch it, which rests on ANSSI alone.
-
-## The workspace `unsafe_code` level
-
-**Waiting for:** a roster source that weighs the two levels, or the maintainer's decision. [opinions/security.md](../opinions/security.md) left the level open, and [research/security.md: The workspace `unsafe_code` level](security.md#the-workspace-unsafe_code-level) holds its case for a workspace `forbid`.
-
-The editor's proposal: set [`unsafe_code = "deny"`](https://doc.rust-lang.org/rustc/lints/listing/allowed-by-default.html#unsafe-code) in `[workspace.lints.rust]` in `templates/Cargo.toml`, put `#[expect(unsafe_code, reason = "…")]` on the one module that needs `unsafe`, and `#![forbid(unsafe_code)]` in every other crate root. What Cargo and rustc accept is from the editor's probes on 1.99.1 (2026-10-19 and 2026-11-12):
-
-- `unsafe_code = "forbid"` in a manifest turns a module's `#[expect(unsafe_code, …)]` into error [E0453](https://doc.rust-lang.org/error_codes/E0453.html). With `deny`, the `expect` compiles cleanly, and it warns if the module stops needing `unsafe`.
-- A crate with `[lints] workspace = true` can't add a `[lints.rust]` key of its own: Cargo refuses to load the manifest.
-- `#![forbid(unsafe_code)]` in a crate root compiles beside an inherited `deny`.
-
-So a workspace `forbid` would force a crate that needs one unsafe module to drop the workspace lints entirely, while workspace `deny` keeps them and records the justification in the `reason` string. Choosing `deny` is the editor's judgement, and no roster source weighs the two. [research/security.md](security.md#the-workspace-unsafe_code-level) drops `workspace = true` in the crate that needs `unsafe` instead, so one design has to serve both opinions.
 
 ## The three Clippy safety lints
 
