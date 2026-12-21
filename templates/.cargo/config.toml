@@ -4,13 +4,7 @@
 [alias]
 xtask = "run --package xtask --"
 
-# Cargo skips any version published in the last seven days when it resolves, so a malicious
-# release is usually caught before it reaches you. Take a security fix inside the window with
-# `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update <crate>@<old> --precise <new>`,
-# which lifts the window for every crate that update resolves. Check the Cargo.lock diff, and
-# pin any other young version back with `cargo update <dep>@<young> --precise <older>`. If no
-# older release fits, review the young one before you build or push, or hold the fix
-# (opinions/security.md).
-# `cargo install` ignores the setting (opinions/security.md).
+# Skip any version published in the last seven days, so a malicious release is usually caught
+# before it reaches you. To take a security fix sooner, see opinions/security.md.
 [registry]
 global-min-publish-age = "7 days"
