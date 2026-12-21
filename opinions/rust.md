@@ -95,7 +95,7 @@ The warn-by-default lints already enforce the rest of this file. Among them are 
 
 ### Flat control flow
 
-**Use let chains and `if let` guards instead of nested `if let` blocks.** Both are stable on edition 2024: let chains since 1.88 and `if let` guards since 1.95 ([Rust Blog: Announcing Rust 1.88.0](https://blog.rust-lang.org/2025/06/26/Rust-1.88.0/), [Announcing Rust 1.95.0](https://blog.rust-lang.org/2026/04/16/Rust-1.95.0/), [rust-lang/rust#132833](https://github.com/rust-lang/rust/pull/132833), [rust-lang/rust#141295](https://github.com/rust-lang/rust/pull/141295)). Clippy's `collapsible_if` rewrites the nested form into a chain on edition 2024.
+**Use let chains and `if let` guards instead of nested `if let` blocks.** Both are stable on edition 2024: let chains since 1.88 and `if let` guards since 1.95 ([Rust Blog: Announcing Rust 1.88.0](https://blog.rust-lang.org/2025/06/26/Rust-1.88.0/), [Announcing Rust 1.95.0](https://blog.rust-lang.org/2026/04/16/Rust-1.95.0/), [rust-lang/rust#132833](https://github.com/rust-lang/rust/pull/132833), [rust-lang/rust#141295](https://github.com/rust-lang/rust/pull/141295)). On edition 2024, with no `rust-version` or one of 1.88 or later, Clippy's [`collapsible_if`](https://rust-lang.github.io/rust-clippy/stable/index.html#collapsible_if) suggests the chain in place of the nested form, and `cargo clippy --fix` applies it ([Clippy Changelog: Rust 1.88](https://github.com/rust-lang/rust-clippy/blob/master/CHANGELOG.md#rust-188), [rust-lang/rust-clippy: `can_use_if_let_chains`](https://github.com/rust-lang/rust-clippy/blob/953370a5d631cb7f56ba2d9c37394a29976882bf/clippy_utils/src/lib.rs#L3704-L3707)).
 
 Before:
 
