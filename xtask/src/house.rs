@@ -274,6 +274,8 @@ fn without_ids_in_header(header: &str, removed: &[String]) -> String {
 }
 
 // The frontmatter's `sources:` is a flow list, `[a, house:b]`, or a block list of `- id` lines.
+// Prettier wraps a long flow list onto the lines after `sources:`, one ID to a line, and the copy
+// writes such a list back on one line.
 fn without_ids_in_frontmatter(lines: &mut Vec<String>, removed: &[String]) {
     if lines.first().map(String::as_str) != Some("---") {
         return;
@@ -297,6 +299,14 @@ fn without_ids_in_frontmatter(lines: &mut Vec<String>, removed: &[String]) {
             if let (Some(open), Some(close)) = (value.find('['), value.find(']')) {
                 let ids = without_ids(&value[open + 1..close], removed);
                 lines[index] = format!("sources:{}[{ids}]{}", &value[..open], &value[close + 1..]);
+            } else if let Some(last) = wrapped_list_end(lines, index, end) {
+                let list = lines[index..=last].join(" ");
+                if let (Some(open), Some(close)) = (list.find('['), list.rfind(']')) {
+                    let ids = without_ids(&list[open + 1..close], removed);
+                    lines[index] = format!("sources: [{ids}]");
+                    lines.drain(index + 1..=last);
+                    end -= last - index;
+                }
             }
         } else if in_sources && line.trim_start().starts_with('-') {
             let id = line.trim_start()[1..].trim();
@@ -311,6 +321,17 @@ fn without_ids_in_frontmatter(lines: &mut Vec<String>, removed: &[String]) {
 
         index += 1;
     }
+}
+
+// The last line of a flow list that opens on the line after `sources:` at `start`, if it does.
+fn wrapped_list_end(lines: &[String], start: usize, end: usize) -> Option<usize> {
+    let opens = lines
+        .get(start + 1)
+        .is_some_and(|line| line.trim_start().starts_with('['));
+    if !opens || lines[start]["sources:".len()..].trim() != "" {
+        return None;
+    }
+    (start + 1..end).find(|&index| lines[index].contains(']'))
 }
 
 #[cfg(test)]
@@ -408,6 +429,23 @@ mod tests {
             for_profile("opinions/x.md", OPINION, Some("bob")),
             "---\nsources: [house:bob, rust-docs]\n---\n# Title\n\nSourced.\n\n/// house | bob\n\n**House:** Bob's.\n\n///\n\nMore sourced.\n"
         );
+    }
+
+    #[test]
+    fn for_profile_drops_ids_from_a_wrapped_flow_list() {
+        let block = "/// house | alice\n**House:** x\n///\n\nSourced.\n";
+        let one_line = format!(
+            "---\nsources:\n  [house:alice, rust-docs]\ntargets: [rust-1.100]\n---\n{block}"
+        );
+        let one_per_line = format!(
+            "---\nsources:\n  [\n    house:alice,\n    rust-docs,\n  ]\ntargets: [rust-1.100]\n---\n{block}"
+        );
+        for text in [one_line, one_per_line] {
+            assert_eq!(
+                for_profile("opinions/x.md", &text, None),
+                "---\nsources: [rust-docs]\ntargets: [rust-1.100]\n---\nSourced.\n"
+            );
+        }
     }
 
     #[test]
