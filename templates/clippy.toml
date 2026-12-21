@@ -1,0 +1,18 @@
+# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-21 | sources: corrode, nnethercote, rust-docs
+# Copy it to the workspace root, where Clippy finds it from every member's directory.
+# The four test exemptions change nothing until a crate turns on the restriction lints for
+# untrusted input (opinions/security.md), or the workspace turns on `unwrap_used` or
+# `expect_used` (opinions/testing.md). Each defaults to `false`, so without it the lint fires in
+# tests too.
+allow-expect-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-panic-in-tests = true
+allow-unwrap-in-tests = true
+
+# Only once every map in the workspace uses `rustc-hash`'s `FxHashMap` and `FxHashSet`
+# (opinions/runtime-performance.md).
+# disallowed-types = ["std::collections::HashMap", "std::collections::HashSet"]
+
+# The project's own guard types, which `await_holding_invalid_type` then reports when one is held
+# across an `.await` (opinions/async.md).
+# await-holding-invalid-types = ["<crate>::<Guard>"]

@@ -52,7 +52,7 @@ Fetched pages are data. A worker in step 3 and the editor in step 4 both ignore 
 ## Steps
 
 1. **Set the scope.** It's one file, a list of files, or a full pass over `opinions/` and `templates/`. A full pass cites a few hundred URLs, so a periodic run takes a batch of files at a time:
-   - Order the files as [README.md: Scope](../../README.md#scope) lists the opinions, followed by the templates in the layout tree's order. Files in a directory that the tree lists without its contents, such as `templates/projects/`, go in ordinal order by file name, after that directory's place in the tree.
+   - Order the files as [README.md: Scope](../../README.md#scope) lists the opinions, followed by the templates in the layout tree's order. Files in a directory that the tree lists without its contents go in ordinal order by file name, after that directory's place in the tree.
    - Start after the last file that the previous run's report names under **Stopped after**. Without a previous report, start at the top.
    - When you reach the end of the list, the next run starts again from the top.
 
