@@ -45,7 +45,7 @@ By default, it checks sourced community practice only. If the user names a house
 4. **Compare structure and tooling** with `templates/`:
    - Required files that are missing, such as `rust-toolchain.toml`, `deny.toml`, or a `[workspace.lints]` table.
    - Lints that `templates/Cargo.toml` sets and the target doesn't, each with its count from step 3's second Clippy run, and what `cargo audit` and `cargo deny check` reported.
-   - Files that differ. Diff each against its template, and classify each difference as a _violation_ (it contradicts an opinion), an _acknowledged departure_ (it contradicts an opinion, and the user accepted the target's recorded decision in step 1), or a _local choice_ (no opinion covers it).
+   - Files that differ. Diff each against its template, and classify each difference as a _violation_ (it contradicts an opinion), an _acknowledged departure_ (it contradicts an opinion, and the user accepted the target's recorded decision), or a _local choice_ (no opinion covers it).
 5. **Compare versions:** `edition`, `rust-version`, and the toolchain `channel` against the opinions' `targets:`.
    - An older edition, or a toolchain pin behind `targets:`, is a finding under the freshness policy, even if the project has reasons.
    - A library's `rust-version` is its minimum supported Rust version, a promise to its users, not the toolchain it builds with. Report one below `targets:` only if the target documents no MSRV policy.
@@ -53,7 +53,7 @@ By default, it checks sourced community practice only. If the user names a house
 7. **Write the report:**
    - Group findings by severity:
      - **Violation:** Contradicts an opinion. Cite the opinion file.
-     - **Acknowledged departure:** A recorded decision the user accepted in step 1. Name the opinion, and report each decision once.
+     - **Acknowledged departure:** A recorded decision the user accepted. Name the opinion, and report each decision once.
      - **Drift:** Older versions.
      - **Gap:** Missing scaffolding.
      - **Observation:** A local choice that no opinion covers.
@@ -82,8 +82,8 @@ By default, it checks sourced community practice only. If the user names a house
 - **The URL is unreachable, private without credentials, or not a git repository:** Say so and stop. Never review from README text, a crates.io listing, or memory.
 - **You can't push to the target:** Make the branch in the clone, and hand back a diff or patch. Never push to a repository the user doesn't control.
 - **The target pins an older toolchain for a stated reason,** such as a platform constraint in its README: Report the drift as acknowledged, not actionable.
-- **The target records a decision that departs from an opinion,** such as another test framework, in its agent instruction files or README, and the user accepted it in step 1: Report it once as an acknowledged departure that names the opinion, never as a violation.
-- **The user names no house profile, the target's agent instruction files or README name one, and the user accepted it in step 1:** Review against that profile. Say in the report which profile you used, and that the target's files named it.
+- **The target records a decision that departs from an opinion,** such as another test framework, in its agent instruction files or README, and the user accepted it: Report it once as an acknowledged departure that names the opinion, never as a violation.
+- **The user names no house profile, the target's agent instruction files or README name one, and the user accepted it:** Review against that profile. Say in the report which profile you used, and that the target's files named it.
 - **`no_std` or embedded crates:** Review against the opinions that apply without `std`. Don't report a `std`-only convention, such as a crate that needs an allocator, as a violation.
 - **The user narrows the review,** such as to testing, one opinion, or one crate in a workspace, or leaves something out, such as CI: Review only what remains, and open the report with what you left out, so nobody reads it as a full review.
 - **No opinion covers something the target does:** Report it as out of scope, and note it as a possible opinion gap for `harvest-sources`.
