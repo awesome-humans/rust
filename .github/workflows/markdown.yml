@@ -3,8 +3,8 @@ name: Markdown
 on:
   pull_request:
   # A pull request can only restore caches saved on its own ref or on main, so
-  # without a run on main after each merge, every pull request restores the cache
-  # from the last weekly run and discards it as older than --max-cache-age.
+  # without a run on main after each merge, every pull request would request the
+  # links merged since the last weekly run again.
   push:
     branches: [main]
   workflow_dispatch:
@@ -85,5 +85,9 @@ jobs:
         with:
           tool: just@1.60.0,lychee@0.24.2
 
+      # Weekly and manual runs request every link last checked over a day ago. Other runs
+      # reuse results for 8 days, so most last until the next weekly run.
       - name: Check links
-        run: just links
+        env:
+          MAX_CACHE_AGE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1d' || '8d' }}
+        run: just links "$MAX_CACHE_AGE"
