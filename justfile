@@ -105,7 +105,7 @@ check-diagrams: export-diagrams
 
 # Check every link in the repository with lychee, reusing results under a day old (needs lychee)
 links max_cache_age="1d":
-    lychee --config lychee.toml --no-progress --cache --max-cache-age {{ max_cache_age }} .
+    lychee --config lychee.toml --no-progress --cache --max-cache-age "{{ max_cache_age }}" .
 
 # Stage the /rust/ pages of awesome-humans.net in <out>/rust/
 build-site out="target/site":

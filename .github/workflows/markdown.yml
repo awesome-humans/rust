@@ -85,10 +85,9 @@ jobs:
         with:
           tool: just@1.60.0,lychee@0.24.2
 
-      # The weekly run requests every link last checked over a day ago. Other runs
-      # reuse its results for 8 days: a week, and a day spare in case it starts late.
-      # A shorter limit expires most links at once, and pull requests wait for them.
+      # Weekly and manual runs request every link last checked over a day ago. Other runs
+      # reuse results for 8 days, so most last until the next weekly run.
       - name: Check links
         env:
-          MAX_CACHE_AGE: ${{ github.event_name == 'schedule' && '1d' || '8d' }}
+          MAX_CACHE_AGE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1d' || '8d' }}
         run: just links "$MAX_CACHE_AGE"
