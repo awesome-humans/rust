@@ -17,24 +17,24 @@ Report what's stale. This skill never edits content. Version drift goes to `refr
 
 ## Tolerances
 
-| Check                                                                          | Tolerance                                                                                               |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `last-reviewed` on any `opinions/` file                                        | 180 days                                                                                                |
-| `last-reviewed` after a new edition ships                                      | 60 days from the release                                                                                |
-| `targets:` against the latest stable Rust release                              | Two stable releases, which is 12 weeks. For details, see [Version lag](#version-lag)                    |
-| `targets:` against the latest edition                                          | Zero: any lag is a finding                                                                              |
-| `last-reviewed` on any commented `templates/` header                           | 180 days                                                                                                |
-| `channel` in `rust-toolchain.toml` and `rust-version` in `Cargo.toml`          | Checked for shape and for agreement with `targets:`. For details, see [Toolchain pins](#toolchain-pins) |
-| Crate pins in `templates/Cargo.toml` against crates.io                         | One minor version, or any major version. Patch-only drift is informational                              |
-| The `Versions verified against crates.io … on <date>` comment in the same file | 90 days, because the pins change faster than the prose                                                  |
-| `research/` topics                                                             | 90 days, then reported for `resolve-research`. For details, see [Research](#research)                   |
-| `sources:` IDs                                                                 | For the rules, see [Sources](#sources)                                                                  |
-| `Review by YYYY-MM-DD` markings in every tracked file                          | Zero past the date. Report each for drop-or-re-date triage                                              |
-| Inbound links to each `opinions/` and `templates/` file                        | Informational, never a finding. For details, see [Inbound links](#inbound-links)                        |
-| References cited in `opinions/` and `templates/`                               | Zero. For details, see [Cited references](#cited-references)                                            |
-| `templates/` still implement what `opinions/` require                          | Zero. For details, see [Templates](#templates)                                                          |
-| `templates/` build, test, and pass Clippy and rustfmt without errors           | Zero. For details, see [Templates](#templates)                                                          |
-| Citation and roster URLs resolve                                               | Zero: a dead link is a content finding. Read the latest `Markdown` workflow run, not each URL           |
+| Check                                                                          | Tolerance                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `last-reviewed` on any `opinions/` file                                        | 180 days                                                                                                                                                                                     |
+| `last-reviewed` after a new edition ships                                      | 60 days from the release                                                                                                                                                                     |
+| `targets:` against the latest stable Rust release                              | Two stable releases, which is 12 weeks. For details, see [Version lag](#version-lag)                                                                                                         |
+| `targets:` against the latest edition                                          | Zero: any lag is a finding                                                                                                                                                                   |
+| `last-reviewed` on any commented `templates/` header                           | 180 days                                                                                                                                                                                     |
+| `channel` in `rust-toolchain.toml` and `rust-version` in `Cargo.toml`          | Checked for shape and for agreement with `targets:`. For details, see [Toolchain pins](#toolchain-pins)                                                                                      |
+| Crate pins in `templates/Cargo.toml` against crates.io                         | One minor version, or any major version. Patch-only drift is informational                                                                                                                   |
+| The `Versions verified against crates.io … on <date>` comment in the same file | 90 days, because the pins change faster than the prose                                                                                                                                       |
+| `research/` topics                                                             | 90 days, then reported for `resolve-research`. For details, see [Research](#research)                                                                                                        |
+| `sources:` IDs                                                                 | For the rules, see [Sources](#sources)                                                                                                                                                       |
+| `Review by YYYY-MM-DD` markings in every tracked file                          | Zero past the date. Report each for drop-or-re-date triage                                                                                                                                   |
+| Inbound links to each `opinions/` and `templates/` file                        | Informational, never a finding. For details, see [Inbound links](#inbound-links)                                                                                                             |
+| References cited in `opinions/` and `templates/`                               | Zero. For details, see [Cited references](#cited-references)                                                                                                                                 |
+| `templates/` still implement what `opinions/` require                          | Zero. For details, see [Templates](#templates)                                                                                                                                               |
+| `templates/` build, test, and pass Clippy and rustfmt without errors           | Zero. For details, see [Templates](#templates)                                                                                                                                               |
+| Citation and roster URLs resolve                                               | Zero: a dead link is a content finding. Read the latest scheduled or manual `Markdown` workflow run, not each URL, because its pull request and push runs can reuse results up to 8 days old |
 
 ### Version lag
 
