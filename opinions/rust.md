@@ -1,6 +1,6 @@
 ---
-targets: [rust-1.100, edition-2024]
-last-reviewed: 2026-11-15
+targets: [rust-1.101, edition-2024]
+last-reviewed: 2026-12-26
 sources:
   [
     burntsushi,
@@ -15,7 +15,7 @@ sources:
 
 # Rust
 
-Write every crate on edition 2024 with Rust 1.100, and use the features that releases 1.65 to 1.100 added where they replace an older idiom. Let the compiler and Clippy enforce the idioms, so a review doesn't have to.
+Write every crate on edition 2024 with Rust 1.101, and use the features that releases 1.65 to 1.101 added where they replace an older idiom. Let the compiler and Clippy enforce the idioms, so a review doesn't have to.
 
 ## Opinions
 
@@ -181,8 +181,16 @@ fn total(lines: &[&str]) -> u32 {
 | `mem::DropGuard`                                    | 1.100   | A one-off struct with a `Drop` impl that runs code on every exit path  |
 | `trim_prefix` and `trim_suffix` on `str` and slices | 1.100   | `s.strip_prefix(p).unwrap_or(s)`                                       |
 | `Vec::from_fn`                                      | 1.100   | `(0..n).map(f).collect::<Vec<_>>()`                                    |
+| `Vec::try_remove`                                   | 1.101   | Checking the index against `len()`, then calling `remove(i)`           |
+| `split_once` and `rsplit_once` on slices            | 1.101   | `position`, then slicing on each side of the match                     |
+| `DebugStruct::field_with`                           | 1.101   | A wrapper type with a `Debug` impl for one field                       |
+| `sync::SyncView`                                    | 1.101   | A `Mutex` around a value that only `&mut self` methods use             |
 
-The standard library's documentation states three of the 1.100 replacements. It prefers `!` to `Infallible` "unless targeting older Rust versions", and says `Infallible` "may be deprecated in a future Rust version". Keep `Infallible` in a crate whose `rust-version` is below 1.100, where `Result<T, !>` doesn't compile. "Unlike `strip_prefix`", `trim_prefix` "always returns `&str` for easy method chaining". And `Vec::from_fn` is "similar to `(0..i).map(f)`, just for `Vec<T>`s not iterators" ([The Rust Standard Library: `Infallible`](https://doc.rust-lang.org/std/convert/type.Infallible.html), [`str::trim_prefix`](https://doc.rust-lang.org/std/primitive.str.html#method.trim_prefix), [`Vec::from_fn`](https://doc.rust-lang.org/std/vec/struct.Vec.html#method.from_fn)). The announcement gives `DropGuard`'s purpose: to "run some code unconditionally when a function exits" without implementing `Drop` ([Rust Blog: Announcing Rust 1.100.0](https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/#dropguard-run-a-closure-on-every-exit-path)).
+The standard library's documentation states three of the 1.100 replacements. It prefers `!` to `Infallible` "unless targeting older Rust versions", and says `Infallible` "may be deprecated in a future Rust version". Keep `Infallible` in a crate whose `rust-version` is below 1.100, where `Result<T, !>` doesn't compile. "Unlike `strip_prefix`", `trim_prefix` "always returns `&str` for easy method chaining". And `Vec::from_fn` is "similar to `(0..i).map(f)`, just for `Vec<T>`s not iterators" ([The Rust Standard Library: `Infallible`](https://doc.rust-lang.org/std/convert/type.Infallible.html), [`str::trim_prefix`](https://doc.rust-lang.org/std/primitive.str.html#method.trim_prefix), [`Vec::from_fn`](https://doc.rust-lang.org/std/vec/struct.Vec.html#method.from_fn)). The announcement gives `DropGuard`'s purpose: to "run some code unconditionally when a function exits" without implementing `Drop` ([Rust Blog: Announcing Rust 1.100.0](https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/#dropguard-run-a-closure-on-every-exit-path)). Bind the guard to a named variable: since 1.101, rustc's deny-by-default [`let_underscore_drop_guard`](https://doc.rust-lang.org/rustc/lints/listing/deny-by-default.html#let-underscore-drop-guard) lint rejects `let _ = DropGuard::new(…)`, which runs the closure at once.
+
+`SyncView` makes a type `Sync` when one of its fields isn't, such as an `mpsc::Receiver`, by giving access to that field only through `&mut`. The compiler checks that access, so it has no runtime cost, where "atomics or mutexes" do ([Rust Blog: Announcing Rust 1.101.0](https://blog.rust-lang.org/2026/12/24/Rust-1.101.0/#syncview-wrapper)). `try_remove` returns `None` for an index that doesn't exist, slice `split_once` leaves out the element it splits on, and `field_with` formats a field "using a provided closure rather than by calling `Debug::fmt`" ([The Rust Standard Library: `Vec::try_remove`](https://doc.rust-lang.org/std/vec/struct.Vec.html#method.try_remove), [`slice::split_once`](https://doc.rust-lang.org/std/primitive.slice.html#method.split_once), [`DebugStruct::field_with`](https://doc.rust-lang.org/std/fmt/struct.DebugStruct.html#method.field_with)).
+
+<!-- Verified: each 1.101 row compiled and ran on 1.101.0, and 1.100.1 rejected each with E0658. A struct with a `SyncView<mpsc::Receiver<u32>>` field met a `Sync` bound, and `let _ = DropGuard::new(…)` failed `cargo check` on 1.101.0 and passed on 1.100.1 (2026-12-26) -->
 
 For `async fn` in traits and the other async features, see [async.md: Async in traits and closures](async.md#async-in-traits-and-closures).
 
@@ -215,7 +223,7 @@ For public API shape, see [api-design.md](api-design.md).
 
 ## Coming next
 
-These are unstable on nightly as of 2026-11-14, so don't use them yet:
+These are unstable on nightly as of 2026-12-26, so don't use them yet:
 
 - `try` blocks ([rust-lang/rust#154391](https://github.com/rust-lang/rust/issues/154391)) and `gen` blocks ([rust-lang/rust#117078](https://github.com/rust-lang/rust/issues/117078)).
 - Default field values ([rust-lang/rust#132162](https://github.com/rust-lang/rust/issues/132162)).
@@ -224,7 +232,7 @@ These are unstable on nightly as of 2026-11-14, so don't use them yet:
 
 ## Sources
 
-- **`rust-blog`:** the release announcements for 1.80 to 1.100, and edition 2024.
+- **`rust-blog`:** the release announcements for 1.80 to 1.101, and edition 2024.
 - **`rust-docs`:** the Edition Guide, the Cargo Book, the Reference, the Book, the standard library's documentation, and Clippy's usage guide and lint list.
 - **`corrode`:** `let … else`, panics, safe-Rust pitfalls, cloning, signatures, and iterators.
 - **`burntsushi`:** when a panic is the right response.

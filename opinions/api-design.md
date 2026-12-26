@@ -1,6 +1,6 @@
 ---
-targets: [rust-1.100, edition-2024]
-last-reviewed: 2026-12-18
+targets: [rust-1.101, edition-2024]
+last-reviewed: 2026-12-26
 sources: [burntsushi, corrode, matklad, predrag, rust-blog, rust-docs]
 ---
 
@@ -143,7 +143,7 @@ The standard library shows the cost of an unsealed trait: Rust 1.94.1 removed ne
 
 ## Coming next
 
-These are unstable on nightly as of 2026-12-18, so don't use them yet:
+These are unstable on nightly as of 2026-12-26, so don't use them yet:
 
 - `impl` restrictions, as in `pub impl(crate) trait`, which would replace the sealed-trait technique ([rust-lang/rust#105077](https://github.com/rust-lang/rust/issues/105077)).
 - Public and private dependencies, and the `exported_private_dependencies` lint that reports a private dependency's type in a public API ([rust-lang/rust#44663](https://github.com/rust-lang/rust/issues/44663), [rust-lang/cargo#6129](https://github.com/rust-lang/cargo/issues/6129)).

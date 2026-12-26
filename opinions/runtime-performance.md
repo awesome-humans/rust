@@ -1,6 +1,6 @@
 ---
-targets: [rust-1.100, edition-2024]
-last-reviewed: 2026-12-18
+targets: [rust-1.101, edition-2024]
+last-reviewed: 2026-12-26
 sources: [corrode, matklad, nnethercote, rust-blog, rust-docs, tweede-golf]
 ---
 
@@ -47,7 +47,7 @@ Cargo's `release` profile defaults to `codegen-units = 16` and `lto = false`, wh
 | `-C target-cpu=native`      | Uses every instruction the build machine's CPU supports               | The binary might not run on another CPU                                |
 | Profile-guided optimisation | "can improve runtime speed by 10% or more"                            | A training run on every build, which a user's `cargo install` can't do |
 
-The rows are from `nnethercote` ([The Rust Performance Book: Build Configuration](https://nnethercote.github.io/perf-book/build-configuration.html)), and the `codegen-units` timing is from [Nicholas Nethercote: Back-end parallelism in the Rust compiler](https://nnethercote.github.io/2023/07/11/back-end-parallelism-in-the-rust-compiler.html). On 1.100.0, Cargo passes `-C codegen-units=1 -C lto=fat -C opt-level=3 -C strip=debuginfo` for this profile (editor's probe, 2026-12-18).
+The rows are from `nnethercote` ([The Rust Performance Book: Build Configuration](https://nnethercote.github.io/perf-book/build-configuration.html)), and the `codegen-units` timing is from [Nicholas Nethercote: Back-end parallelism in the Rust compiler](https://nnethercote.github.io/2023/07/11/back-end-parallelism-in-the-rust-compiler.html). On 1.101.0, Cargo passes `-C codegen-units=1 -C lto=fat -C opt-level=3 -C strip=debuginfo` for this profile (editor's probe, 2026-12-26).
 
 - **Leave `panic` at `"unwind"`.** The book's maximum-speed list includes `panic = "abort"`, but says it "might … increase runtime speed slightly", and aborting changes how a program fails. [error-handling.md: Panics](error-handling.md#panics) gives the rule.
 - **Don't set `strip`.** Since 1.77, Cargo has stripped debug info from any profile that doesn't turn it on ([Rust Blog: Announcing Rust 1.77.0](https://blog.rust-lang.org/2024/03/21/Rust-1.77.0/)).
@@ -79,7 +79,7 @@ Use more than one profiler. `nnethercote` lists these, among others ([The Rust P
 
 **In a hot path, allocate less before you change anything else.** An allocation "typically involves acquiring a global lock", some bookkeeping, and possibly a system call, and a small one isn't necessarily cheaper than a large one ([The Rust Performance Book: Heap Allocations](https://nnethercote.github.io/perf-book/heap-allocations.html)).
 
-- **Pre-size:** Call `Vec::with_capacity` or `reserve` when you know the length. Pushing 20 elements into an empty `Vec` allocates four times on Rust 1.100 ([The Rust Performance Book: Heap Allocations](https://nnethercote.github.io/perf-book/heap-allocations.html); editor's probe, 2026-12-20), though `std` guarantees no growth strategy ([`Vec`: Guarantees](https://doc.rust-lang.org/std/vec/struct.Vec.html#guarantees)).
+- **Pre-size:** Call `Vec::with_capacity` or `reserve` when you know the length. Pushing 20 elements into an empty `Vec` allocates four times on Rust 1.101 ([The Rust Performance Book: Heap Allocations](https://nnethercote.github.io/perf-book/heap-allocations.html); editor's probe, 2026-12-26), though `std` guarantees no growth strategy ([`Vec`: Guarantees](https://doc.rust-lang.org/std/vec/struct.Vec.html#guarantees)).
 - **Reuse:** Keep a working `Vec` or `String` outside the loop and `clear()` it. Use `clone_from` to reuse the destination's allocation ([The Rust Performance Book: Heap Allocations](https://nnethercote.github.io/perf-book/heap-allocations.html)).
 - **Read lines into one buffer:** `BufRead::lines()` allocates a `String` per line. Call `read_line` and clear the buffer instead ([The Rust Performance Book: I/O](https://nnethercote.github.io/perf-book/io.html)).
 - **Buffer and lock I/O:** `println!` locks stdout on every call, and a `File` is unbuffered. Wrap a locked handle in `BufWriter`, and call `flush()` yourself, because dropping a `BufWriter` ignores the error ([The Rust Performance Book: I/O](https://nnethercote.github.io/perf-book/io.html), [`BufWriter`](https://doc.rust-lang.org/std/io/struct.BufWriter.html)).
@@ -135,9 +135,9 @@ struct Token {
 const _: () = assert!(size_of::<Token>() <= 12);
 ```
 
-Both programs pass `CARGO_BUILD_WARNINGS=deny cargo check` and `CARGO_BUILD_WARNINGS=deny cargo clippy` on 1.100.0 with `clippy::pedantic` on, as does the fragment inside a `main` that reads its fields (editor's probe, 2026-12-18).
+Both programs pass `CARGO_BUILD_WARNINGS=deny cargo check` and `CARGO_BUILD_WARNINGS=deny cargo clippy` on 1.101.0 with `clippy::pedantic` on, as does the fragment inside a `main` that reads its fields (editor's probe, 2026-12-26).
 
-**Clippy's `perf` group catches the known patterns.** It's warn-by-default, with 38 lints on 1.100, among them [`large_enum_variant`](https://rust-lang.github.io/rust-clippy/stable/index.html#large_enum_variant), [`box_collection`](https://rust-lang.github.io/rust-clippy/stable/index.html#box_collection), [`redundant_allocation`](https://rust-lang.github.io/rust-clippy/stable/index.html#redundant_allocation), [`slow_vector_initialization`](https://rust-lang.github.io/rust-clippy/stable/index.html#slow_vector_initialization), [`unnecessary_to_owned`](https://rust-lang.github.io/rust-clippy/stable/index.html#unnecessary_to_owned), [`unbuffered_bytes`](https://rust-lang.github.io/rust-clippy/stable/index.html#unbuffered_bytes), and [`regex_creation_in_loops`](https://rust-lang.github.io/rust-clippy/stable/index.html#regex_creation_in_loops) ([Clippy Lints](https://rust-lang.github.io/rust-clippy/stable/index.html); counted with `cargo clippy -- -W help` on 1.100.0, 2026-12-18). Don't turn it off. A workspace that warns on `clippy::pedantic` also gets [`large_types_passed_by_value`](https://rust-lang.github.io/rust-clippy/stable/index.html#large_types_passed_by_value), [`trivially_copy_pass_by_ref`](https://rust-lang.github.io/rust-clippy/stable/index.html#trivially_copy_pass_by_ref), [`needless_pass_by_value`](https://rust-lang.github.io/rust-clippy/stable/index.html#needless_pass_by_value), [`inefficient_to_string`](https://rust-lang.github.io/rust-clippy/stable/index.html#inefficient_to_string), `large_futures`, and [`large_stack_arrays`](https://rust-lang.github.io/rust-clippy/stable/index.html#large_stack_arrays).
+**Clippy's `perf` group catches the known patterns.** It's warn-by-default, with 39 lints on 1.101, among them [`large_enum_variant`](https://rust-lang.github.io/rust-clippy/stable/index.html#large_enum_variant), [`box_collection`](https://rust-lang.github.io/rust-clippy/stable/index.html#box_collection), [`redundant_allocation`](https://rust-lang.github.io/rust-clippy/stable/index.html#redundant_allocation), [`slow_vector_initialization`](https://rust-lang.github.io/rust-clippy/stable/index.html#slow_vector_initialization), [`unnecessary_to_owned`](https://rust-lang.github.io/rust-clippy/stable/index.html#unnecessary_to_owned), [`unnecessary_box_pin`](https://rust-lang.github.io/rust-clippy/stable/index.html#unnecessary_box_pin), [`unbuffered_bytes`](https://rust-lang.github.io/rust-clippy/stable/index.html#unbuffered_bytes), and [`regex_creation_in_loops`](https://rust-lang.github.io/rust-clippy/stable/index.html#regex_creation_in_loops) ([Clippy Lints](https://rust-lang.github.io/rust-clippy/stable/index.html); counted with `cargo clippy -- -W help` on 1.101.0, 2026-12-26). Don't turn it off. A workspace that warns on `clippy::pedantic` also gets [`large_types_passed_by_value`](https://rust-lang.github.io/rust-clippy/stable/index.html#large_types_passed_by_value), [`trivially_copy_pass_by_ref`](https://rust-lang.github.io/rust-clippy/stable/index.html#trivially_copy_pass_by_ref), [`needless_pass_by_value`](https://rust-lang.github.io/rust-clippy/stable/index.html#needless_pass_by_value), [`inefficient_to_string`](https://rust-lang.github.io/rust-clippy/stable/index.html#inefficient_to_string), `large_futures`, and [`large_stack_arrays`](https://rust-lang.github.io/rust-clippy/stable/index.html#large_stack_arrays).
 
 ### Hashing and the global allocator
 
@@ -158,6 +158,8 @@ Both programs pass `CARGO_BUILD_WARNINGS=deny cargo check` and `CARGO_BUILD_WARN
 
 **Mark the cold path, not the hot one.** Move rarely run code into a `#[cold]` function ([The Rust Performance Book: Inlining](https://nnethercote.github.io/perf-book/inlining.html)), or call `std::hint::cold_path()` in the branch.
 
+**Add `#[optimize(size)]` or `#[optimize(speed)]` to a function only with a measurement, as for `#[inline]`.** Stable since 1.101, `size` is for a rarely called function in a program built for speed, and `speed` for a frequently called one in a program built for size. Both are hints whose "specific results are not guaranteed by the language", and neither has an effect at `opt-level = 0` ([Rust Blog: Announcing Rust 1.101.0](https://blog.rust-lang.org/2026/12/24/Rust-1.101.0/#per-function-configurable-optimizations)).
+
 These stable items replace an older trick. For `format_into`, which replaces the `itoa` crate for integers, see [rust.md](rust.md#features-that-replace-an-older-idiom).
 
 | Use                                                   | Release | Instead of                                                   | Source                                                                                  |
@@ -171,9 +173,8 @@ These stable items replace an older trick. For `format_into`, which replaces the
 
 ## Coming next
 
-These aren't on stable 1.100 as of 2026-12-18, so don't use them yet:
+These aren't on stable 1.101 as of 2026-12-26, so don't use them yet:
 
-- `#[optimize(speed)]` and `#[optimize(size)]` are stabilised for 1.101 ([rust-lang/rust#157273](https://github.com/rust-lang/rust/pull/157273)).
 - `std::hint::likely` and `unlikely` ([rust-lang/rust#151619](https://github.com/rust-lang/rust/issues/151619)).
 - Portable SIMD, `std::simd` ([rust-lang/rust#86656](https://github.com/rust-lang/rust/issues/86656)). Until it lands, write a loop the compiler turns into SIMD instructions, or use runtime feature detection, as [Release profile](#release-profile) describes.
 - `-Zbuild-std`, to build `std` with your own profile. Finishing its RFCs is a 2026 project goal ([Rust Project Goals: build-std](https://goals.rust-lang.org/2026/build-std.html)).
@@ -184,6 +185,6 @@ These aren't on stable 1.100 as of 2026-12-18, so don't use them yet:
 - **`nnethercote`:** The Rust Performance Book on measuring, build configuration, profiling, heap allocations, I/O, type sizes, hashing, linting, and inlining, and the blog on codegen units and rustc's PGO training.
 - **`matklad`:** benchmark duration and inputs, and proactive `#[inline]`.
 - **`rust-docs`:** the Cargo Book on profiles, the rustc book on PGO, the standard library on `Vec`, `HashMap`, and the global allocator, and Clippy's lint list.
-- **`rust-blog`:** the release announcements for 1.77, 1.81, 1.88, 1.95, 1.97, and 1.98.
+- **`rust-blog`:** the release announcements for 1.77, 1.81, 1.88, 1.95, 1.97, 1.98, and 1.101.
 - **`tweede-golf`:** runtime CPU feature detection and automatic vectorisation in zlib-rs, and future size.
 - **`corrode`:** the release profile set only in CI.

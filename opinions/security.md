@@ -1,6 +1,6 @@
 ---
-targets: [rust-1.100, edition-2024]
-last-reviewed: 2026-12-21
+targets: [rust-1.101, edition-2024]
+last-reviewed: 2026-12-26
 sources:
   [
     anssi-rust,

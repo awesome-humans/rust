@@ -1,6 +1,6 @@
 ---
-targets: [rust-1.100, edition-2024]
-last-reviewed: 2026-12-06
+targets: [rust-1.101, edition-2024]
+last-reviewed: 2026-12-26
 sources:
   [burntsushi, corrode, matklad, nnethercote, rust-blog, rust-docs, sunshowers]
 ---
@@ -178,7 +178,7 @@ The example needs `anyhow = "1.0.105"` under `[workspace.dependencies]` and `any
 
 - **To add a backtrace to the report, set `RUST_BACKTRACE=1`.** `anyhow` then captures one and prints it with the error: "If you want panics and errors to both have backtraces, set `RUST_BACKTRACE=1`" ([dtolnay/anyhow: Details](https://github.com/dtolnay/anyhow#details)). `std::backtrace` reads `RUST_LIB_BACKTRACE` first, so `RUST_LIB_BACKTRACE=0` turns the error's backtrace off whatever `RUST_BACKTRACE` says ([`std::backtrace`: Environment Variables](https://doc.rust-lang.org/std/backtrace/index.html#environment-variables)).
 
-Both examples pass `cargo check` and `cargo clippy` with `CARGO_BUILD_WARNINGS=deny` and the lints in [templates/Cargo.toml](../templates/Cargo.toml), on Rust 1.100.0. On 2026-12-06, `thiserror` 2.0.21 and `anyhow` 1.0.105 were the latest releases on crates.io, with no advisory in the OSV database.
+Both examples pass `cargo check` and `cargo clippy` with `CARGO_BUILD_WARNINGS=deny` and the lints in [templates/Cargo.toml](../templates/Cargo.toml), on Rust 1.101.0. On 2026-12-06, `thiserror` 2.0.21 and `anyhow` 1.0.105 were the latest releases on crates.io, with no advisory in the OSV database.
 
 ### Panics
 
@@ -218,7 +218,7 @@ The Book: "Contracts for a function, especially when a violation will cause a pa
 
 ## Coming next
 
-These are unstable on nightly as of 2026-12-06, so don't use them yet:
+These are unstable on nightly as of 2026-12-26, so don't use them yet:
 
 - `try` blocks ([rust-lang/rust#154391](https://github.com/rust-lang/rust/issues/154391)), and the `Try` trait that would let a type of your own work with `?` ([rust-lang/rust#84277](https://github.com/rust-lang/rust/issues/84277)).
 - `std::error::Report` ([rust-lang/rust#90172](https://github.com/rust-lang/rust/issues/90172)) and `Error::sources` ([rust-lang/rust#58520](https://github.com/rust-lang/rust/issues/58520)), which would print an error's chain from `std`. Until they land, `anyhow` does the reporting.

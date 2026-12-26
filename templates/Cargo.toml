@@ -1,4 +1,4 @@
-# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-21 | sources: anssi-rust, corrode, matklad, nnethercote, rust-docs
+# awesome-humans/rust template | targets: rust-1.101, edition-2024 | last-reviewed: 2026-12-26 | sources: anssi-rust, corrode, matklad, nnethercote, rust-docs
 # The workspace root. Copy it to the repository root, and create each crate with
 # `cargo new crates/<name>`, which inherits these settings with `edition.workspace = true` and
 # `[lints] workspace = true` (opinions/project-structure.md, opinions/rust.md).
@@ -25,7 +25,7 @@ edition = "2024"
 publish = false
 # An application uses the release rust-toolchain.toml pins. A crate under libs/ sets its own,
 # the oldest release its written support policy keeps, instead of inheriting this.
-rust-version = "1.100"
+rust-version = "1.101"
 
 # Declare each dependency's version once here, with no features, and inherit it in a member
 # with `<name>.workspace = true`. Each member asks for the features it uses. Members name each

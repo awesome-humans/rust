@@ -1,4 +1,4 @@
-# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-05 | sources: corrode
+# awesome-humans/rust template | targets: rust-1.101, edition-2024 | last-reviewed: 2026-12-26 | sources: corrode
 # Copy it to `.config/nextest.toml` at the workspace root, and run `cargo nextest run --profile ci`
 # in CI, with `cargo test --doc --workspace` beside it for the doctests (opinions/testing.md).
 [profile.ci]

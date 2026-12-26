@@ -1,6 +1,6 @@
 ---
-targets: [rust-1.100, edition-2024]
-last-reviewed: 2026-12-18
+targets: [rust-1.101, edition-2024]
+last-reviewed: 2026-12-26
 sources: [corrode, matklad, ralf-jung, rust-blog, rust-docs, tweede-golf]
 ---
 
@@ -117,8 +117,9 @@ pub unsafe fn read_u16_unchecked(bytes: &[u8]) -> u16 {
 | `ptr::without_provenance` and `ptr::dangling`                  | 1.84  | `addr as *const T` for a sentinel or a dangling pointer          |
 | `[MaybeUninit<T>]::assume_init_ref` and `write_copy_of_slice`  | 1.93  | Casting a `&[MaybeUninit<T>]` to `&[T]` by hand                  |
 | `mem::conjure_zst` for a value of an inhabited zero-sized type | 1.100 | Transmuting `()`, or `MaybeUninit::uninit().assume_init()`       |
+| `ptr.try_cast_aligned::<U>()`                                  | 1.101 | `ptr.cast::<U>()` behind a separate `is_aligned()` check         |
 
-([Rust Blog: Announcing Rust 1.82.0](https://blog.rust-lang.org/2024/10/17/Rust-1.82.0/), [Announcing Rust 1.84.0](https://blog.rust-lang.org/2025/01/09/Rust-1.84.0/), [Rust Release Notes: Version 1.93.0](https://doc.rust-lang.org/releases.html#version-1930-2026-01-22), [Rust Blog: Announcing Rust 1.100.0](https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/#conjuring-zero-sized-types))
+([Rust Blog: Announcing Rust 1.82.0](https://blog.rust-lang.org/2024/10/17/Rust-1.82.0/), [Announcing Rust 1.84.0](https://blog.rust-lang.org/2025/01/09/Rust-1.84.0/), [Rust Release Notes: Version 1.93.0](https://doc.rust-lang.org/releases.html#version-1930-2026-01-22), [Rust Blog: Announcing Rust 1.100.0](https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/#conjuring-zero-sized-types), [Announcing Rust 1.101.0](https://blog.rust-lang.org/2026/12/24/Rust-1.101.0/#stabilized-apis))
 
 `&raw const` takes a pointer to a field without making a reference, which a `#[repr(packed)]` field needs. `&header.len as *const u32` fails with [E0793](https://doc.rust-lang.org/error_codes/E0793.html), "reference to field of packed struct is unaligned":
 
@@ -139,11 +140,12 @@ pub fn len_ptr(header: &Header) -> *const u32 {
 
 - **Keep provenance with the strict provenance methods.** The `std::ptr` documentation calls them "a set of APIs designed to make working with provenance more explicit", "intended as substitutes for casting a pointer to an integer and back". It says "most code needs no changes to conform" ([`std::ptr`: Strict Provenance](https://doc.rust-lang.org/std/ptr/index.html#strict-provenance)). Code that must turn an integer into a pointer uses `expose_provenance` and `with_exposed_provenance`. Miri can't fully check that direction: it "will necessarily miss some bugs as those operations are not efficiently and accurately implementable in a sanitizer" ([rust-lang/miri: README](https://github.com/rust-lang/miri)).
 - **Use `mem::conjure_zst` only for an inhabited type.** The 1.100 announcement calls it "the dedicated way to create a value of a zero-sized type when you know that doing so is safe to do". It's unsafe because an API can rely on a zero-sized token being impossible to construct, and its `# Safety` section requires an inhabited type, so conjuring `!` or a zero-variant enum is unsound ([`std::mem::conjure_zst`](https://doc.rust-lang.org/std/mem/fn.conjure_zst.html)).
+- **Use `try_cast_aligned` where a pointer might not be aligned for the new type.** It returns `None` for a misaligned pointer. It checks only the alignment, so a dereference still needs a `SAFETY` comment for everything else ([`pointer::try_cast_aligned`](https://doc.rust-lang.org/std/primitive.pointer.html#method.try_cast_aligned)).
 - **Use `UnsafeCell::as_ref_unchecked` and `as_mut_unchecked`** for a `&T` or a `&mut T` to a cell's contents, instead of dereferencing the raw pointer `get` returns, and `UnsafeCell::replace` to swap the value out. All three are stable since 1.100, and each states its aliasing precondition in a `# Safety` section ([`std::cell::UnsafeCell`](https://doc.rust-lang.org/std/cell/struct.UnsafeCell.html)).
 
 The compiler catches some of these mistakes itself ([Rust Release Notes](https://doc.rust-lang.org/releases.html)). [`dangerous_implicit_autorefs`](https://doc.rust-lang.org/rustc/lints/listing/deny-by-default.html#dangerous-implicit-autorefs) denies an implicit reference through a raw-pointer dereference since 1.89, [`integer_to_ptr_transmutes`](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#integer-to-ptr-transmutes) warns about `transmute::<usize, *const T>` since 1.91, and [`static_mut_refs`](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#static-mut-refs) denies a reference to a `static mut` on edition 2024. Since 1.98, [`unsafe_code`](https://doc.rust-lang.org/rustc/lints/listing/allowed-by-default.html#unsafe-code) fires on every unsafe attribute.
 
-<!-- Verified: `&raw const` example passes `CARGO_BUILD_WARNINGS=deny cargo clippy --all-targets` under `clippy::pedantic` on 1.100.0, and the `&header.len as *const u32` form fails with E0793 (2026-12-18). `conjure_zst` and the three `UnsafeCell` methods pass `CARGO_BUILD_WARNINGS=deny cargo clippy` under `clippy::pedantic` on 1.100.0, and 1.99.1 rejects them with E0658 (2026-12-18). -->
+<!-- Verified: `&raw const` example passes `CARGO_BUILD_WARNINGS=deny cargo clippy --all-targets` under `clippy::pedantic` on 1.100.0, and the `&header.len as *const u32` form fails with E0793 (2026-12-18). `conjure_zst` and the three `UnsafeCell` methods pass `CARGO_BUILD_WARNINGS=deny cargo clippy` under `clippy::pedantic` on 1.100.0, and 1.99.1 rejects them with E0658 (2026-12-18). `try_cast_aligned::<u32>` returned `Some` for an aligned `*const u64` and `None` one byte past it, on 1.101.0, and 1.100.1 rejects it with E0658 (2026-12-26). -->
 
 ### FFI
 
@@ -192,14 +194,14 @@ cargo miri test
 
 ## Coming next
 
-These are unstable on nightly as of 2026-12-18, so don't use them yet:
+These are unstable on nightly as of 2026-12-26, so don't use them yet:
 
 - **Unsafe fields,** RFC 3458, partly implemented behind `unsafe_fields` ([rust-lang/rust#132922](https://github.com/rust-lang/rust/issues/132922)). It would let `NonEmpty`'s invariant live on the field. Once it's stable, the `# Safety` and `// SAFETY:` rules extend to unsafe field access, and `missing_safety_doc` already supports them ([rust-lang/rust-clippy#16767](https://github.com/rust-lang/rust-clippy/pull/16767)).
 - **A normative aliasing model.** The Reference says "The exact aliasing rules are not determined yet". Tree Borrows was published at PLDI 2025 ([Ralf Jung: The Tree Borrows paper is finally published](https://www.ralfj.de/blog/2025/07/07/tree-borrows-paper.html)), but neither the Reference nor Miri's default has adopted it: Miri still checks Stacked Borrows unless you pass `-Zmiri-tree-borrows`.
-- **The sanitizer flag.** `-Zsanitizer` is nightly-only: 1.100.0 rejects `-Zsanitizer=address`, and has no `-C sanitizer` option. The stabilisation pull request for AddressSanitizer and LeakSanitizer is open ([rust-lang/rust#123617](https://github.com/rust-lang/rust/pull/123617)), and MemorySanitizer and ThreadSanitizer are tracked in [rust-lang/rust#123615](https://github.com/rust-lang/rust/issues/123615). On stable, AddressSanitizer is available only through `x86_64-unknown-linux-gnuasan`, a Tier 2 target that ships an instrumented `std` "without requiring nightly features" ([The rustc book: x86_64-unknown-linux-gnuasan](https://doc.rust-lang.org/rustc/platform-support/x86_64-unknown-linux-gnuasan.html)). This opinion doesn't recommend it until a source says when to run it.
+- **The sanitizer flag.** `-Zsanitizer` is nightly-only: 1.101.0 rejects `-Zsanitizer=address`, and has no `-C sanitizer` option. The stabilisation pull request for AddressSanitizer and LeakSanitizer is open ([rust-lang/rust#123617](https://github.com/rust-lang/rust/pull/123617)), and MemorySanitizer and ThreadSanitizer are tracked in [rust-lang/rust#123615](https://github.com/rust-lang/rust/issues/123615). On stable, AddressSanitizer is available only through `x86_64-unknown-linux-gnuasan`, a Tier 2 target that ships an instrumented `std` "without requiring nightly features" ([The rustc book: x86_64-unknown-linux-gnuasan](https://doc.rust-lang.org/rustc/platform-support/x86_64-unknown-linux-gnuasan.html)). This opinion doesn't recommend it until a source says when to run it.
 - **Unsafe binders,** which are experimental ([rust-lang/rust#130516](https://github.com/rust-lang/rust/issues/130516)).
 
-<!-- Verified: 1.100.0 rejects `-Zsanitizer=address` with "the option `Z` is only accepted on the nightly compiler", `-Csanitizer=address` with "unknown codegen option: `sanitizer`", and `rustc -C help` lists no sanitizer option (2026-12-18) -->
+<!-- Verified: 1.101.0 rejects `-Zsanitizer=address` with "the option `Z` is only accepted on the nightly compiler", `-Csanitizer=address` with "unknown codegen option: `sanitizer`", and `rustc -C help` lists no sanitizer option (2026-12-26) -->
 
 <!-- Verified: on 1.100.0, `cargo test --target x86_64-unknown-linux-gnuasan` fails a test that reads one byte past a three-byte `Vec` with "AddressSanitizer: heap-buffer-overflow", and the same test passes on `x86_64-unknown-linux-gnu`. `rustup target list` on 1.100.0 also lists `x86_64-unknown-linux-gnumsan` and `x86_64-unknown-linux-gnutsan`, which weren't probed (2026-12-18) -->
 
@@ -208,6 +210,6 @@ These are unstable on nightly as of 2026-12-18, so don't use them yet:
 - **`rust-docs`:** the Reference on the `unsafe` keyword and soundness, the Rustonomicon on the module boundary and untrusted safe code, and the Book on `SAFETY` comments, small blocks, and Miri. The Edition Guide on `unsafe_op_in_unsafe_fn`, the `std` documentation on strict provenance, `conjure_zst`, and `UnsafeCell`, the release notes, and Clippy's lint list.
 - **`ralf-jung`:** validity and safety invariants, Miri and many seeds, `cargo-careful`, and Tree Borrows.
 - **`matklad`:** the module as the boundary for `unsafe`.
-- **`rust-blog`:** the raw-pointer and provenance APIs in the 1.82, 1.84, and 1.100 announcements.
+- **`rust-blog`:** the raw-pointer and provenance APIs in the 1.82, 1.84, 1.100, and 1.101 announcements.
 - **`corrode`:** Miri for production hardening.
 - **`tweede-golf`:** safe types at the FFI boundary, and Miri in the bzip2 port.
