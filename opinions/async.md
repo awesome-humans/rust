@@ -1,6 +1,6 @@
 ---
-targets: [rust-1.100, edition-2024]
-last-reviewed: 2026-12-18
+targets: [rust-1.101, edition-2024]
+last-reviewed: 2026-12-26
 sources:
   [
     alice-ryhl,
@@ -225,6 +225,10 @@ pub async fn drain(rx: &mut mpsc::Receiver<u32>) -> u64 {
 }
 ```
 
+Don't rely on Clippy to find every `Box::pin` that `pin!` could replace. The [`unnecessary_box_pin`](https://rust-lang.github.io/rust-clippy/stable/index.html#unnecessary_box_pin) lint has warned by default since 1.101, but only where the box is used through `.as_mut()`. It doesn't report a box used through `&mut`, as in a `select!` branch.
+
+<!-- Verified: on Clippy 0.1.101, `unnecessary_box_pin` reported a `Box::pin` polled through `.as_mut()`, and not the `Box::pin` fragment above in the `select!` example (2026-12-26) -->
+
 **Take an async callback as `AsyncFn`, not as `Fn` with a second type parameter for its future.** The future of `|| async {}` "is not able to borrow from the closure captures, but this does work with async closures" ([Rust Blog: Announcing Rust 1.85.0 and Rust 2024](https://blog.rust-lang.org/2025/02/20/Rust-1.85.0/)), and the same holds for the closure's arguments. Before, the callback takes an owned path, because its future can't borrow one. This is a fragment, the old signature alone: around it, the file imports `PathBuf`, the loop calls `size(path.to_path_buf())`, and a caller passes `|path: PathBuf| async move { … }`.
 
 ```rust
@@ -274,7 +278,7 @@ A recursive `async fn` hasn't needed a helper crate since 1.77: box the recursiv
 
 ## Coming next
 
-These are unstable on nightly as of 2026-12-18, so don't use them yet:
+These are unstable on nightly as of 2026-12-26, so don't use them yet:
 
 - `async fn` in `dyn` traits ([rust-lang/rust#133119](https://github.com/rust-lang/rust/issues/133119)). It replaces `async-trait` once it's stable.
 - Return type notation ([rust-lang/rust#109417](https://github.com/rust-lang/rust/issues/109417)), which lets a caller write `T::f(..): Send`. Once it's stable, a public trait can use a bare `async fn`, and callers add `Send` where they need it.

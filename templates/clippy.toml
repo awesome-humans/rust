@@ -1,4 +1,4 @@
-# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-21 | sources: corrode, nnethercote, rust-docs
+# awesome-humans/rust template | targets: rust-1.101, edition-2024 | last-reviewed: 2026-12-26 | sources: corrode, nnethercote, rust-docs
 # Copy it to the workspace root, where Clippy finds it from every member's directory.
 # The four test exemptions change nothing until a crate turns on the restriction lints for
 # untrusted input (opinions/security.md), or the workspace turns on `unwrap_used` or

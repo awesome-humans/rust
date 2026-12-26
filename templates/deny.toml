@@ -1,4 +1,4 @@
-# awesome-humans/rust template | targets: rust-1.100, edition-2024 | last-reviewed: 2026-12-21 | sources: corrode, house:simon-mckenna
+# awesome-humans/rust template | targets: rust-1.101, edition-2024 | last-reviewed: 2026-12-26 | sources: corrode, house:simon-mckenna
 # Configures `cargo deny check`, which CI runs beside `cargo audit` (opinions/security.md), from
 # the workspace root. Its advisories check reads the RustSec Advisory Database by default. Leave
 # out `version = 2`, which the cargo-deny book says is no longer used.

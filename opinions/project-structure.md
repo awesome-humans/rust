@@ -1,6 +1,6 @@
 ---
-targets: [rust-1.100, edition-2024]
-last-reviewed: 2026-12-05
+targets: [rust-1.101, edition-2024]
+last-reviewed: 2026-12-26
 sources: [burntsushi, corrode, matklad, nnethercote, rust-blog, rust-docs]
 ---
 
@@ -100,7 +100,7 @@ For which lints to set, see [rust.md: Lints](rust.md#lints). This file covers on
 
 ```toml
 [toolchain]
-channel = "1.100"
+channel = "1.101"
 components = ["clippy", "rustfmt"]
 profile = "minimal"
 ```
@@ -108,7 +108,7 @@ profile = "minimal"
 Only `cargo +<toolchain>`, `RUSTUP_TOOLCHAIN`, and a directory override outrank the file ([The rustup book: Overrides](https://rust-lang.github.io/rustup/overrides.html#the-toolchain-file)).
 
 - **Pin a release, not `channel = "stable"`.** A new stable release adds warn-by-default lints, and CI denies warnings. `mismatched_lifetime_syntaxes` arrived in 1.89 and `dangling_pointers_from_locals` in 1.91 ([Rust Blog: Announcing Rust 1.89.0](https://blog.rust-lang.org/2025/08/07/Rust-1.89.0/), [Announcing Rust 1.91.0](https://blog.rust-lang.org/2025/10/30/Rust-1.91.0/)). On a floating `stable`, a commit that passed yesterday fails on release day. `corrode` pins the compiler version in its build images too ([Matthias Endler: Hardening Rust Code For Production](https://corrode.dev/blog/hardening-rust/)).
-- **Pin the minor release, `1.100`, not a patch such as `1.100.0`.** rustup resolves it to the newest point release, and a point release holds fixes only, as 1.99.1 did ([Rust Blog: Announcing Rust 1.99.1](https://blog.rust-lang.org/2026/10/15/Rust-1.99.1/)).
+- **Pin the minor release, `1.101`, not a patch such as `1.101.0`.** rustup resolves it to the newest point release, and a point release holds fixes only, as 1.99.1 did ([Rust Blog: Announcing Rust 1.99.1](https://blog.rust-lang.org/2026/10/15/Rust-1.99.1/)).
 - **Move the pin on every stable release,** in the change that fixes what the new lints report. The pin controls when a release arrives. It isn't a reason to fall behind: `corrode` says to "stick to the stable release of Rust if at all possible" and to update regularly ([Matthias Endler: Long-term Rust Project Maintenance](https://corrode.dev/blog/long-term-rust-maintenance/)).
 
 **Set `rust-version` in `[workspace.package]`, and inherit it in every member except a crate under `libs/`, which sets its own from the library policy below.** Cargo refuses to build a package on an older toolchain, `cargo add` picks the newest dependency version that supports it, and resolver 3 prefers dependency versions that do. Clippy reads it as its `msrv`, so it never suggests a newer API ([The Cargo Book: Rust version](https://doc.rust-lang.org/cargo/reference/rust-version.html), [Resolver: Rust version](https://doc.rust-lang.org/cargo/reference/resolver.html#rust-version), [Clippy Documentation: Lint configuration](https://doc.rust-lang.org/clippy/lint_configuration.html#msrv)).
@@ -117,7 +117,7 @@ The value depends on what the workspace ships:
 
 | Workspace ships           | `rust-version`                                      | Why                                                                            |
 | ------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------ |
-| An application or service | The pinned toolchain's minor release, as `"1.100"`  | Nobody else compiles it, so the toolchain file and `rust-version` say the same |
+| An application or service | The pinned toolchain's minor release, as `"1.101"`  | Nobody else compiles it, so the toolchain file and `rust-version` say the same |
 | A published library       | The oldest release the written support policy keeps | Users compile it on their own toolchain, so the value is a promise to them     |
 
 **For a published library, support every stable release from the last 12 months, raise `rust-version` only in a minor release, and say so in the README.** The Cargo Book says to "choose a policy for what Rust versions to support and when that is changed", treats raising `rust-version` as "a minor incompatibility", and gives a calendar window as one example policy. Jiff writes that policy down: it "will never use a Rust version that requires a Rust compiler released in the previous 1 year" ([The Cargo Book: Rust version](https://doc.rust-lang.org/cargo/reference/rust-version.html#support-expectations), [Jiff: README](https://github.com/BurntSushi/jiff#minimum-rust-version-policy)).
@@ -148,7 +148,7 @@ A task runner in front of `cargo xtask`, such as `just` or `cargo-make`, adds a 
 
 ## Coming next
 
-These are unstable on nightly as of 2026-12-18, so don't use them yet:
+These are unstable on nightly as of 2026-12-26, so don't use them yet:
 
 - Per-package feature unification (`-Zfeature-unification`, [rust-lang/cargo#14774](https://github.com/rust-lang/cargo/issues/14774)), which would replace a workspace-hack crate.
 - Public and private dependencies (`-Zpublic-dependency`, [rust-lang/rust#44663](https://github.com/rust-lang/rust/issues/44663)).

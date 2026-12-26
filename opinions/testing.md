@@ -1,6 +1,6 @@
 ---
-targets: [rust-1.100, edition-2024]
-last-reviewed: 2026-12-05
+targets: [rust-1.101, edition-2024]
+last-reviewed: 2026-12-26
 sources: [corrode, matklad, rust-blog, rust-docs, sunshowers]
 ---
 
@@ -143,7 +143,7 @@ mod tests {
 
 ## Coming next
 
-These aren't stable as of 2026-12-05, so don't depend on them yet:
+These aren't stable as of 2026-12-26, so don't depend on them yet:
 
 - libtest's JSON output, which is unstable on nightly. "Finish the libtest json output experiment" is a 2026 project goal ([Rust Project Goals: Goals](https://goals.rust-lang.org/2026/goals.html)). It would give `cargo test` the structured results that nextest gives today, so review the runner opinion if it lands.
 - nextest's setup scripts, which are experimental and enabled with `experimental = ["setup-scripts"]` in `.config/nextest.toml` ([nextest: Setup scripts](https://nexte.st/docs/configuration/setup-scripts/)).
