@@ -225,7 +225,7 @@ pub async fn drain(rx: &mut mpsc::Receiver<u32>) -> u64 {
 }
 ```
 
-Don't rely on Clippy to find a `Box::pin` that `pin!` could replace: [`unnecessary_box_pin`](https://rust-lang.github.io/rust-clippy/stable/index.html#unnecessary_box_pin), which has warned by default since 1.101, reports one only where the box is used through `.as_mut()`, not through `&mut` as in a `select!` branch.
+Don't rely on Clippy to find every `Box::pin` that `pin!` could replace. The [`unnecessary_box_pin`](https://rust-lang.github.io/rust-clippy/stable/index.html#unnecessary_box_pin) lint has warned by default since 1.101, but only where the box is used through `.as_mut()`. It doesn't report a box used through `&mut`, as in a `select!` branch.
 
 <!-- Verified: on Clippy 0.1.101, `unnecessary_box_pin` reported a `Box::pin` polled through `.as_mut()`, and not the `Box::pin` fragment above in the `select!` example (2026-12-26) -->
 
