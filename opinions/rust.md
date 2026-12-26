@@ -182,7 +182,7 @@ fn total(lines: &[&str]) -> u32 {
 | `trim_prefix` and `trim_suffix` on `str` and slices | 1.100   | `s.strip_prefix(p).unwrap_or(s)`                                       |
 | `Vec::from_fn`                                      | 1.100   | `(0..n).map(f).collect::<Vec<_>>()`                                    |
 | `Vec::try_remove`                                   | 1.101   | Checking the index against `len()`, then calling `remove(i)`           |
-| `split_once` and `rsplit_once` on slices            | 1.101   | `position`, then slicing on each side of the match                     |
+| `split_once` and `rsplit_once` on slices            | 1.101   | `position` or `rposition`, then slicing on each side of the match      |
 | `DebugStruct::field_with`                           | 1.101   | A wrapper type with a `Debug` impl for one field                       |
 | `sync::SyncView`                                    | 1.101   | A `Mutex` around a value that only `&mut self` methods use             |
 
@@ -192,9 +192,9 @@ The standard library's documentation states three of the 1.100 replacements. It 
 
 The standard library's documentation describes the other three 1.101 replacements:
 
-- **`Vec::try_remove`** returns `None` for an index that doesn't exist ([`Vec::try_remove`](https://doc.rust-lang.org/std/vec/struct.Vec.html#method.try_remove)).
-- **`split_once` on a slice** leaves out the element it splits on ([`slice::split_once`](https://doc.rust-lang.org/std/primitive.slice.html#method.split_once)).
-- **`field_with`** formats a field "using a provided closure rather than by calling `Debug::fmt`" ([`DebugStruct::field_with`](https://doc.rust-lang.org/std/fmt/struct.DebugStruct.html#method.field_with)).
+- **`Vec::try_remove`** returns `None` for an index that doesn't exist ([The Rust Standard Library: `Vec::try_remove`](https://doc.rust-lang.org/std/vec/struct.Vec.html#method.try_remove)).
+- **`split_once` on a slice** leaves out the element it splits on ([The Rust Standard Library: `slice::split_once`](https://doc.rust-lang.org/std/primitive.slice.html#method.split_once)).
+- **`field_with`** formats a field "using a provided closure rather than by calling `Debug::fmt`" ([The Rust Standard Library: `DebugStruct::field_with`](https://doc.rust-lang.org/std/fmt/struct.DebugStruct.html#method.field_with)).
 
 <!-- Verified: each 1.101 row compiled and ran on 1.101.0, and 1.100.1 rejected each with E0658. A struct with a `SyncView<mpsc::Receiver<u32>>` field met a `Sync` bound, and `let _ = DropGuard::new(…)` failed `cargo check` on 1.101.0 and passed on 1.100.1 (2026-12-26) -->
 

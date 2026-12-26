@@ -117,9 +117,9 @@ pub unsafe fn read_u16_unchecked(bytes: &[u8]) -> u16 {
 | `ptr::without_provenance` and `ptr::dangling`                  | 1.84  | `addr as *const T` for a sentinel or a dangling pointer          |
 | `[MaybeUninit<T>]::assume_init_ref` and `write_copy_of_slice`  | 1.93  | Casting a `&[MaybeUninit<T>]` to `&[T]` by hand                  |
 | `mem::conjure_zst` for a value of an inhabited zero-sized type | 1.100 | Transmuting `()`, or `MaybeUninit::uninit().assume_init()`       |
-| `ptr.try_cast_aligned::<U>()`                                  | 1.101 | `ptr.cast::<U>()` behind a separate `is_aligned()` check         |
+| `ptr.try_cast_aligned::<U>()`                                  | 1.101 | `ptr.cast::<U>()` after checking `ptr.cast::<U>().is_aligned()`  |
 
-([Rust Blog: Announcing Rust 1.82.0](https://blog.rust-lang.org/2024/10/17/Rust-1.82.0/), [Announcing Rust 1.84.0](https://blog.rust-lang.org/2025/01/09/Rust-1.84.0/), [Rust Release Notes: Version 1.93.0](https://doc.rust-lang.org/releases.html#version-1930-2026-01-22), [Rust Blog: Announcing Rust 1.100.0](https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/#conjuring-zero-sized-types), [Announcing Rust 1.101.0](https://blog.rust-lang.org/2026/12/24/Rust-1.101.0/#stabilized-apis))
+([Rust Blog: Announcing Rust 1.82.0](https://blog.rust-lang.org/2024/10/17/Rust-1.82.0/), [Announcing Rust 1.84.0](https://blog.rust-lang.org/2025/01/09/Rust-1.84.0/), [Rust Release Notes: Version 1.93.0](https://doc.rust-lang.org/releases.html#version-1930-2026-01-22), [Rust Blog: Announcing Rust 1.100.0](https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/#conjuring-zero-sized-types), [Rust Blog: Announcing Rust 1.101.0](https://blog.rust-lang.org/2026/12/24/Rust-1.101.0/#stabilized-apis))
 
 `&raw const` takes a pointer to a field without making a reference, which a `#[repr(packed)]` field needs. `&header.len as *const u32` fails with [E0793](https://doc.rust-lang.org/error_codes/E0793.html), "reference to field of packed struct is unaligned":
 
