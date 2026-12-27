@@ -234,7 +234,19 @@ fn stage(repo: &Repo) -> Result<Output> {
     out.extend(site.llms(&scope, &templates, &skills));
     out.extend(site.nav(&scope, &opinions, &templates, &research, &skills));
     out.extend(site.sources());
+    let clashes = clashes(&out.files);
+    out.findings.extend(clashes);
     Ok(out)
+}
+
+/// A finding for each page that a second file lands on, because it would replace the first.
+fn clashes(files: &[(Page, String)]) -> Vec<String> {
+    let mut taken = BTreeSet::new();
+    files
+        .iter()
+        .filter(|(page, _)| !taken.insert(page))
+        .map(|(page, _)| format!("{page}: two files land on this page; rename one of them"))
+        .collect()
 }
 
 /// Where each repository file lands, relative to `rust/`.

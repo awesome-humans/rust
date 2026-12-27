@@ -1,3 +1,4 @@
+use std::fmt::Write as _;
 use std::fs;
 
 use serde_json::{Value, json};
@@ -411,9 +412,36 @@ fn two_templates_that_share_a_raw_copy_are_an_error() {
     assert_eq!(
         errors,
         [
-            "templates/cargo/config.toml: its raw copy lands on rust/raw/none/templates/cargo/config.toml, as the copy of templates/.cargo/config.toml does; rename one of them"
+            "templates/cargo/config.toml: its raw copy lands on rust/raw/none/templates/cargo/config.toml, as the copy of templates/.cargo/config.toml does; rename one of them",
+            "rust/templates/cargo/config.toml.md: two files land on this page; rename one of them"
         ]
     );
+}
+
+#[test]
+fn an_opinion_that_takes_a_generated_page_is_an_error() {
+    let meta = "---\ntargets: [rust-1.99]\nlast-reviewed: 2026-10-14\nsources: [matklad]\n---\n\n";
+    for (names, page) in [
+        (vec!["index.md"], "rust/opinions/index.md"),
+        (
+            vec!["x.citation-free.md", "x.md"],
+            "rust/raw/none/opinions/x.citation-free.md.txt",
+        ),
+    ] {
+        let mut readme = "# Rust\n\n".to_string();
+        let mut fixture = skeleton();
+        for name in names {
+            writeln!(readme, "- **[X](opinions/{name}):** x").expect("a String never fails");
+            fixture = fixture.file(&format!("opinions/{name}"), &format!("{meta}# X\n"));
+        }
+        let fixture = fixture.file("README.md", &(readme + "\n## Repository layout\n"));
+        assert_eq!(
+            findings(&fixture),
+            [format!(
+                "{page}: two files land on this page; rename one of them"
+            )]
+        );
+    }
 }
 
 #[test]
