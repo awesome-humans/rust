@@ -6,6 +6,8 @@
 # run the refresh-rust-versions skill. It works in its own worktree from main, on the branch
 # refresh/rust-<version>, and copies the snapshot there. Never commit to this workflow's
 # branch: until main has the new snapshot, each run rebuilds it from main and force-pushes it.
+# When the manifest matches main again, because the refresh merged or upstream reverted the
+# release, the next run closes the pull request and deletes the branch.
 #
 # Note: for the create-pull-request step to work, the repository setting
 # "Allow GitHub Actions to create and approve pull requests" must be enabled
@@ -86,26 +88,23 @@ jobs:
         id: diff
         run: |
           set -euo pipefail
-          if git diff --quiet -- .github/state/rust-releases.json; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            # Random delimiter, because the summary is remote content: a diff line reading
-            # exactly the delimiter would close the block early and let the rest be parsed
-            # as further step outputs.
-            delimiter="EOF_$(openssl rand -hex 16)"
-            {
-              echo "summary<<$delimiter"
-              git diff -- .github/state/rust-releases.json | grep -E '^[+-] ' || true
-              echo "$delimiter"
-            } >> "$GITHUB_OUTPUT"
-          fi
+          # Random delimiter, because the summary is remote content: a diff line reading
+          # exactly the delimiter would close the block early and let the rest be parsed
+          # as further step outputs.
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "summary<<$delimiter"
+            git diff -- .github/state/rust-releases.json | grep -E '^[+-] ' || true
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Open trigger PR
-        if: steps.diff.outputs.changed == 'true'
+      # Runs even without a difference from main: the action then closes an open trigger pull
+      # request, and `delete-branch` removes its branch.
+      - name: Open, update, or close the trigger PR
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
           branch: automation/rust-release-watch
+          delete-branch: true
           title: "chore: new stable Rust release detected"
           commit-message: "chore: update the stable Rust release snapshot"
           labels: rust-release

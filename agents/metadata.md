@@ -12,7 +12,7 @@ sources: [matklad, rust-docs] # ids from AWESOME-HUMANS.md, sorted
 ---
 ```
 
-A `research/` topic has no status field. Promoting or discarding a topic deletes it, so a topic on disk is unresolved by definition, and a status could only ever read `open`. For details, see the `stage-research` and `resolve-research` skills.
+A `research/` topic has no status field. Promoting or discarding a topic deletes it, so a topic on disk is unresolved by definition, and a status could only ever read `open`. For details, see the [`stage-research`](../skills/stage-research/SKILL.md) and [`resolve-research`](../skills/resolve-research/SKILL.md) skills.
 
 **`templates/` use a first-line comment header.** A TOML or Rust file can't open with a `---` block and stay valid for the tools that read it. So the same fields go in a comment instead, separated by pipes after a fixed marker. TOML files, `rust-toolchain.toml` included, use `#`, and `.rs` files use `//`:
 
