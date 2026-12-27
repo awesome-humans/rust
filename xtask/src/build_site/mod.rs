@@ -142,6 +142,8 @@ struct Site<'a> {
     // The copied files that are copied as they are, without their house blocks removed.
     verbatim: BTreeSet<RepoPath>,
     roster: RosterLayout,
+    // The anchors of the README.md headings that the overview keeps.
+    overview_anchors: BTreeSet<String>,
     today: Date,
 }
 
@@ -214,6 +216,7 @@ fn stage(repo: &Repo) -> Result<Output> {
         copied,
         verbatim,
         roster,
+        overview_anchors: pages::overview_anchors(&readme),
         today: Timestamp::now().to_zoned_datetime(TimeZone::UTC).date(),
     };
 
@@ -234,7 +237,19 @@ fn stage(repo: &Repo) -> Result<Output> {
     out.extend(site.llms(&scope, &templates, &skills));
     out.extend(site.nav(&scope, &opinions, &templates, &research, &skills));
     out.extend(site.sources());
+    let clashes = clashes(&out.files);
+    out.findings.extend(clashes);
     Ok(out)
+}
+
+/// A finding for each page that a second file lands on, because it would replace the first.
+fn clashes(files: &[(Page, String)]) -> Vec<String> {
+    let mut taken = BTreeSet::new();
+    files
+        .iter()
+        .filter(|(page, _)| !taken.insert(page))
+        .map(|(page, _)| format!("{page}: two files land on this page; rename one of them"))
+        .collect()
 }
 
 /// Where each repository file lands, relative to `rust/`.

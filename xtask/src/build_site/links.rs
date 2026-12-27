@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use regex::{Captures, Regex};
 
 use super::paths::{Page, github, github_raw, is_opinion, relative, split_anchor};
-use super::{HOUSE_OPINIONS, SITE_URL, Site};
+use super::{HOUSE_OPINIONS, README, SITE_URL, Site};
 use crate::house::{self, Profile};
 use crate::repo::RepoPath;
 use crate::roster::ROSTER;
@@ -135,6 +135,10 @@ impl Site<'_> {
             return Ok(target.to_string());
         }
 
+        if self.cut_from_overview(&resolved, anchor) {
+            return Ok(github(&resolved, false) + anchor);
+        }
+
         if let Some(page) = self.pages.get(&resolved) {
             return Ok(page.relative_from(from) + anchor);
         }
@@ -218,6 +222,14 @@ impl Site<'_> {
         })
     }
 
+    /// Whether a link is to a heading in README.md that the overview leaves out.
+    fn cut_from_overview(&self, path: &RepoPath, anchor: &str) -> bool {
+        path.as_str() == README
+            && anchor
+                .strip_prefix('#')
+                .is_some_and(|name| !self.overview_anchors.contains(name))
+    }
+
     /// The absolute address for one link in a raw copy, or `None` to keep it as written.
     fn absolute(
         &self,
@@ -244,7 +256,9 @@ impl Site<'_> {
         if !self.repo.exists(&resolved) {
             return None;
         }
-        let url = if self.repo.is_dir(&resolved) && !self.pages.contains_key(&resolved) {
+        let url = if self.cut_from_overview(&resolved, anchor) {
+            github(&resolved, false)
+        } else if self.repo.is_dir(&resolved) && !self.pages.contains_key(&resolved) {
             github(&resolved, true)
         } else if copy == Copy::CitationFree && is_opinion(&resolved) {
             self.citation_free_link(&resolved, profile)

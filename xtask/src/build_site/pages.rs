@@ -1,20 +1,32 @@
 //! The pages a reader sees, and the raw copies an agent reads.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
 
 use anyhow::Result;
 use serde_yaml_ng::Value as Yaml;
 
 use super::links::{Copy, SameFileAnchors};
-use super::paths::{Page, github, is_opinion, language, skill_path, template_page};
-use super::{HOUSE_OPINIONS, Output, README, ResearchTopic, ScopeBullet, Site, Skill};
+use super::paths::{Page, github, is_opinion, language, skill_path, slug, template_page};
+use super::{HEADING, HOUSE_OPINIONS, Output, README, ResearchTopic, ScopeBullet, Site, Skill};
 use crate::house;
 use crate::repo::{self, RepoPath};
 use crate::{citations, frontmatter};
 
 // Days after its last-reviewed date that an opinion counts as stale, from audit-freshness.
 const OPINION_TOLERANCE: i32 = 180;
+
+// The heading that README.md turns to the repository at, where the overview ends.
+const OVERVIEW_END: &str = "\n## Repository layout";
+
+/// The anchors of the headings in README.md that the overview keeps.
+pub fn overview_anchors(readme: &str) -> BTreeSet<String> {
+    let overview = readme.split(OVERVIEW_END).next().unwrap_or(readme);
+    HEADING
+        .captures_iter(overview)
+        .filter_map(|heading| heading.name("text").map(|text| slug(text.as_str())))
+        .collect()
+}
 
 /// Whether a page's metadata strip shows the freshness chip.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -41,7 +53,7 @@ impl Site<'_> {
     /// headings goes to GitHub.
     pub(super) fn overview(&self, readme: &str) -> Output {
         let mut out = Output::default();
-        let Some(layout) = readme.find("\n## Repository layout") else {
+        let Some(layout) = readme.find(OVERVIEW_END) else {
             out.findings.push(format!(
                 "{README}: no '## Repository layout' section to end the overview at"
             ));

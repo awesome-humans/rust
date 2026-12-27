@@ -252,8 +252,7 @@ impl Site<'_> {
         out
     }
 
-    /// One source in `sources.json`, from its roster row and the heading of its notes, which
-    /// holds the marking. A person's name is the start of their Source link text, before
+    /// One source in `sources.json`, from its roster row and its notes, which hold the marking. A person's name is the start of their Source link text, before
     /// ": ", " (", or "'s". A publication's is the whole link text. Since keeps only its
     /// leading year, so "~2016 (old docs)" exports as "~2016".
     fn source(&self, row: &Captures, bucket: Bucket) -> Result<Value, String> {
@@ -280,16 +279,11 @@ impl Site<'_> {
             ));
         }
 
-        let pattern = Regex::new(&format!(r"(?m)^### `{}`:(?<rest>.*)$", regex::escape(id)))
-            .expect("an escaped ID makes a valid pattern");
-        let heading = pattern
-            .captures(&self.roster.text)
-            .and_then(|found| found.name("rest"))
-            .map_or("", |rest| rest.as_str());
-        let marking = if heading.contains("**Corroborate.**") {
-            Some("corroborate")
-        } else if heading.contains("**Discovery-only.**") {
+        let notes = notes_for(&self.roster.text, id);
+        let marking = if notes.contains("**Discovery-only.**") {
             Some("discovery-only")
+        } else if notes.contains("**Corroborate.**") {
+            Some("corroborate")
         } else {
             None
         };
@@ -307,6 +301,20 @@ impl Site<'_> {
         source.insert("since".into(), year.map_or(Value::Null, Value::String));
         Ok(Value::Object(source))
     }
+}
+
+/// A source's notes with their heading, up to the next source's or the end of the section, as
+/// `validate-sources` reads them. Empty when it has none.
+fn notes_for(roster: &str, id: &str) -> String {
+    let heading = format!("### `{id}`");
+    let mut lines = roster
+        .lines()
+        .skip_while(|line| !line.starts_with(&heading));
+    let first = lines.next().unwrap_or_default();
+    std::iter::once(first)
+        .chain(lines.take_while(|line| !line.starts_with("## ") && !line.starts_with("### `")))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// A JSON document as the site reads it: pretty-printed, with a final newline.
@@ -353,4 +361,23 @@ fn split_before(text: &str, prefix: &str) -> Vec<String> {
         }
     }
     parts
+}
+
+#[cfg(test)]
+mod tests {
+    use super::notes_for;
+
+    #[test]
+    fn a_sources_notes_run_to_the_next_source() {
+        let roster = "## Source notes\n\n### `ada`: Citable\n\n### Books\n\n**Corroborate.** Dated.\n\n### `bea`: Citable, **Discovery-only.**\n\nLinks.\n\n## Decision log\n\nMore.\n";
+        assert_eq!(
+            notes_for(roster, "ada"),
+            "### `ada`: Citable\n\n### Books\n\n**Corroborate.** Dated.\n"
+        );
+        assert_eq!(
+            notes_for(roster, "bea"),
+            "### `bea`: Citable, **Discovery-only.**\n\nLinks.\n"
+        );
+        assert_eq!(notes_for(roster, "cal"), "");
+    }
 }
