@@ -142,6 +142,8 @@ struct Site<'a> {
     // The copied files that are copied as they are, without their house blocks removed.
     verbatim: BTreeSet<RepoPath>,
     roster: RosterLayout,
+    // The anchors of the README.md headings that the overview keeps.
+    overview_anchors: BTreeSet<String>,
     today: Date,
 }
 
@@ -214,6 +216,7 @@ fn stage(repo: &Repo) -> Result<Output> {
         copied,
         verbatim,
         roster,
+        overview_anchors: pages::overview_anchors(&readme),
         today: Timestamp::now().to_zoned_datetime(TimeZone::UTC).date(),
     };
 

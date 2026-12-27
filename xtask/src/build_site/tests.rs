@@ -40,7 +40,7 @@ fn a_full_repository_stages_every_part() {
     let fixture = skeleton()
         .file("README.md", README_TEXT)
         .file("AGENTS.md", "# Agents\n\nSee [worktrees](agents/worktrees.md).\n")
-        .file("agents/worktrees.md", "# Worktrees\n\nSee [the index](../README.md#scope) and [the skills](../skills). A bullet reads `[Title](opinions/<file>.md)`. Follow [Writing style](https://github.com/awesome-humans/website/blob/main/pages/conventions/writing-style.md#voice).\n")
+        .file("agents/worktrees.md", "# Worktrees\n\nSee [the index](../README.md#scope), [the layout](../README.md#repository-layout), and [the skills](../skills). A bullet reads `[Title](opinions/<file>.md)`. Follow [Writing style](https://github.com/awesome-humans/website/blob/main/pages/conventions/writing-style.md#voice).\n")
         .file("LICENSE", "Apache")
         .file("HOUSE-OPINIONS.md", "# House opinions\n\nA block looks like this:\n\n/// house | simon-mckenna\n\n**House:** An example.\n\n///\n")
         .file(ROSTER, ROSTER_TEXT)
@@ -239,7 +239,7 @@ fn a_full_repository_stages_every_part() {
     );
     assert_eq!(
         staged(&fixture, "rust/raw/none/agents/worktrees.md.txt"),
-        "# Worktrees\n\nSee [the index](https://awesome-humans.net/rust/#scope) and [the skills](https://awesome-humans.net/rust/skills/). A bullet reads `[Title](opinions/<file>.md)`. Follow [Writing style](https://awesome-humans.net/raw/none/conventions/writing-style.md.txt#voice).\n"
+        "# Worktrees\n\nSee [the index](https://awesome-humans.net/rust/#scope), [the layout](https://github.com/awesome-humans/rust/blob/main/README.md#repository-layout), and [the skills](https://awesome-humans.net/rust/skills/). A bullet reads `[Title](opinions/<file>.md)`. Follow [Writing style](https://awesome-humans.net/raw/none/conventions/writing-style.md.txt#voice).\n"
     );
     // A file that isn't scanned for house opinions keeps the block it shows as an example.
     assert!(
