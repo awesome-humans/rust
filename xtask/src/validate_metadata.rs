@@ -23,6 +23,8 @@ const REQUIRED: &[&str] = &["targets", "last-reviewed", "sources"];
 // the retired field can't come back.
 const RESEARCH_FORBIDDEN: &[&str] = &["status"];
 
+const LIST_FIELDS: &[&str] = &["targets", "sources"];
+
 const DATE_FIELDS: &[&str] = &["last-reviewed"];
 
 static ISO_DATE: LazyLock<Regex> =
@@ -47,13 +49,11 @@ pub fn run(repo: &Repo) -> Result<Report> {
     // isn't a finding.
     let research = repo.research()?;
 
-    let templates = repo.header_templates()?;
-    if templates.is_empty() {
-        errors.push(format!(
-            "no files with a comment header under {}/",
-            repo::TEMPLATES
-        ));
+    // A JSON template has no header, but it still counts as one.
+    if repo.template_files()?.is_empty() {
+        errors.push(format!("no files found under {}/", repo::TEMPLATES));
     }
+    let templates = repo.header_templates()?;
 
     let kinds = [
         (&opinions, frontmatter::parse as Parse, &[][..]),
@@ -107,6 +107,20 @@ fn check(resource: &Resource, errors: &mut Vec<String>) {
         }
     }
 
+    for field in LIST_FIELDS {
+        // The required-field check above reports an empty value.
+        let Some(value) = fields.get(field).filter(|value| !is_empty(value)) else {
+            continue;
+        };
+        match frontmatter::list(value) {
+            None => errors.push(format!("{path}: '{field}' must be a list")),
+            Some(items) if items.iter().any(String::is_empty) => {
+                errors.push(format!("{path}: '{field}' has an empty item"));
+            }
+            Some(_) => {}
+        }
+    }
+
     for field in resource.forbidden {
         if fields.contains_key(field) {
             errors.push(format!("{path}: field '{field}' isn't allowed here"));
@@ -135,7 +149,8 @@ fn check(resource: &Resource, errors: &mut Vec<String>) {
     if let Some(ids) = fields.get("sources").and_then(frontmatter::list) {
         let mut sorted = ids.clone();
         sorted.sort();
-        if ids != sorted {
+        // A blank item is reported above, and has no place in the order.
+        if ids != sorted && !ids.iter().any(String::is_empty) {
             errors.push(format!(
                 "{path}: 'sources' isn't sorted; expected [{}]",
                 sorted.join(", ")
@@ -277,6 +292,38 @@ mod tests {
                 "opinions/rust.md: 'sources' isn't sorted; expected [house:simon-mckenna, matklad, rust-docs]"
             ]
         );
+    }
+
+    #[test]
+    fn a_target_that_names_nothing_is_a_finding() {
+        let targets = "[rust-1.99, edition-2024]";
+        let fixture = repository()
+            .file("opinions/a.md", &OPINION.replace(targets, "{a: b}"))
+            .file("opinions/b.md", &OPINION.replace(targets, "[null]"))
+            .file("opinions/c.md", &OPINION.replace(targets, "[\" \"]"))
+            .file("templates/a.toml", &TEMPLATE.replace("rust-1.99", ","))
+            .file(
+                "templates/b.toml",
+                &TEMPLATE.replace("sources: rust-docs", "sources: matklad, , rust-docs"),
+            );
+        assert_eq!(
+            errors(&fixture),
+            [
+                "opinions/a.md: 'targets' must be a list",
+                "opinions/b.md: 'targets' has an empty item",
+                "opinions/c.md: 'targets' has an empty item",
+                "templates/a.toml: 'targets' has an empty item",
+                "templates/b.toml: 'sources' has an empty item",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_json_template_needs_no_header_beside_it() {
+        let fixture = Fixture::new()
+            .file("opinions/rust.md", OPINION)
+            .file("templates/example.json", "{}");
+        assert_eq!(errors(&fixture), Vec::<String>::new());
     }
 
     #[test]

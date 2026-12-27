@@ -20,21 +20,13 @@ const FAILURE: &str = "README index validation failed:";
 static SECTION_HEADING: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?m)^## (.*)$").expect("valid pattern"));
 
-// An inline link to an opinion file, with an optional #anchor and optional "title".
-static INLINE_OPINION_LINK: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"]\(\s*(opinions/[\w.-]+\.md)(?:#[^)\s]*)?(?:\s+"[^"]*")?\s*\)"#)
-        .expect("valid pattern")
-});
-
-// A reference-style link definition: [label]: opinions/x.md
-static REFERENCE_OPINION_LINK: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?m)^\s*\[[^\]]+]:\s*(opinions/[\w.-]+\.md)").expect("valid pattern")
-});
-
-// A Scope bullet's bold title: group 1 when it's a link, as in **[Title](...):**, and group 2
-// when it's plain text, as in **Crates:**.
+// A Scope bullet's bold title: its text and target, in groups 1 and 2, when it's a link, as in
+// **[Title](...):**, and group 3 when it's plain text, as in **Crates:**.
 static SCOPE_BULLET: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?m)^- \*\*(?:\[([^\]]+)]|([^*]+?):?\*\*)").expect("valid pattern")
+    Regex::new(
+        r#"(?m)^- \*\*(?:\[([^\]]+)]\(([^)#\s]+)(?:#[^)\s]*)?(?:\s+"[^"]*")?\)|([^*]+?):?\*\*)"#,
+    )
+    .expect("valid pattern")
 });
 
 static TREE_OPINIONS_NODE: LazyLock<Regex> =
@@ -109,12 +101,13 @@ pub fn run(repo: &Repo) -> Result<Report> {
 }
 
 fn check_scope(scope: &str, paths: &BTreeSet<&str>, errors: &mut Vec<String>) {
-    // Opinion paths the Scope section links to, in any Markdown link style.
-    let linked: BTreeSet<&str> = INLINE_OPINION_LINK
+    // Only a bullet's own title link lists an opinion. A link in its text, or a reference
+    // definition that nothing uses, doesn't.
+    let linked: BTreeSet<&str> = SCOPE_BULLET
         .captures_iter(scope)
-        .chain(REFERENCE_OPINION_LINK.captures_iter(scope))
-        .filter_map(|link| link.get(1))
-        .map(|path| path.as_str())
+        .filter_map(|bullet| bullet.get(2))
+        .map(|target| target.as_str())
+        .filter(|target| RepoPath::new(target).is_in(repo::OPINIONS))
         .collect();
 
     for path in paths.difference(&linked) {
@@ -136,7 +129,7 @@ fn check_scope(scope: &str, paths: &BTreeSet<&str>, errors: &mut Vec<String>) {
     let mut unlinked: Option<&str> = None;
 
     for bullet in SCOPE_BULLET.captures_iter(scope) {
-        let (title, is_link) = match (bullet.get(1), bullet.get(2)) {
+        let (title, is_link) = match (bullet.get(1), bullet.get(3)) {
             (Some(title), _) => (title.as_str(), true),
             (None, Some(title)) => (title.as_str(), false),
             (None, None) => continue,
@@ -354,6 +347,36 @@ mod tests {
             [
                 "README.md: Scope has no bullet linking to opinions/testing.md: add one when adding an opinion",
                 "README.md: Repository layout tree doesn't list opinions/testing.md",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_link_outside_a_bullet_title_lists_nothing() {
+        let readme = README_TEXT.replace(
+            "- **[Rust](opinions/rust.md):** the language\n- **Crates:** covered above\n",
+            "- **Crates:** see [Rust](opinions/rust.md)\n\n[rust]: opinions/rust.md\n",
+        );
+        assert_eq!(
+            errors(&fixture(&readme)),
+            [
+                "README.md: Scope has no bullet linking to opinions/rust.md: add one when adding an opinion"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_bullet_title_link_can_have_an_anchor_or_a_quoted_title() {
+        let link = "[Rust](opinions/rust.md)";
+        let valid = README_TEXT.replace(link, "[Rust](opinions/rust.md#lints \"The language\")");
+        assert_eq!(errors(&fixture(&valid)), Vec::<String>::new());
+
+        // Markdown doesn't read this as a link, because its title has no quotes.
+        let broken = README_TEXT.replace(link, "[Rust](opinions/rust.md the language)");
+        assert_eq!(
+            errors(&fixture(&broken)),
+            [
+                "README.md: Scope has no bullet linking to opinions/rust.md: add one when adding an opinion"
             ]
         );
     }

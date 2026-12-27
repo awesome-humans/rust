@@ -46,20 +46,20 @@ pub fn scalar(value: &Value) -> Option<String> {
 }
 
 /// A value as a list of strings: a YAML list entry by entry, or a header's comma-separated
-/// text. `None` for anything else, which the required-field and roster checks already report.
+/// text. Each item is trimmed, and a blank one is kept, so a check can report it. `None` for
+/// anything else.
 pub fn list(value: &Value) -> Option<Vec<String>> {
     match value {
         Value::Sequence(items) => Some(
             items
                 .iter()
-                .map(|item| scalar(item).unwrap_or_default())
+                .map(|item| scalar(item).unwrap_or_default().trim().to_string())
                 .collect(),
         ),
+        Value::String(text) if text.trim().is_empty() => Some(Vec::new()),
         Value::String(text) => Some(
             text.split(',')
-                .map(str::trim)
-                .filter(|id| !id.is_empty())
-                .map(String::from)
+                .map(|item| item.trim().to_string())
                 .collect(),
         ),
         _ => None,
@@ -112,6 +112,15 @@ mod tests {
             parse("---\njust text\n---\n"),
             Err("frontmatter isn't a YAML mapping".to_string())
         );
+    }
+
+    #[test]
+    fn list_keeps_a_blank_item() {
+        let expected = Some(vec!["a".to_string(), String::new(), "b".to_string()]);
+        assert_eq!(list(&Value::String("a, , b".into())), expected);
+        let fields = parse("---\nsources: [a, \" \", b]\n---\n").expect("valid frontmatter");
+        assert_eq!(list(&fields["sources"]), expected);
+        assert_eq!(list(&Value::String(String::new())), Some(Vec::new()));
     }
 
     #[test]
