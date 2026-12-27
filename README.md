@@ -188,7 +188,7 @@ just validate-metadata
 
 `just verify` runs every offline check CI runs, in one command: `just check`, `just clippy`, `just test`, the skills check, the four validators, `build-templates`, `check-diagrams`, and `build-site`. `build-templates` is one of them because no template names a crate, so its copies build without the network. The `Templates` workflow also runs it weekly, because the pinned toolchain takes patch releases without a change here. It redraws the diagrams, and fails until you commit any SVG it changes. The link check is left to CI, because lychee is a separate binary and depends on third-party hosts. Run `just links` to check links locally. `just` with no arguments lists every recipe.
 
-Every check exits 0 when clean, 1 for findings, and 2 when it isn't run from the repository root. The checks read a missing `opinions/` or `templates/` directory as empty, but an empty one that exists, or a missing README section, is a finding.
+Every check exits 0 when clean, 1 for findings, and 2 when it isn't run from the repository root. An empty `opinions/` or `templates/` directory is a finding, and so is a missing README section. A missing directory stops the check with an error, which also exits 1. Only `research/` can be missing, which means no open topics.
 
 Four modules hold the code that more than one subcommand uses:
 
