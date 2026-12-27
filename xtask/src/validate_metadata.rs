@@ -18,12 +18,10 @@ use crate::{Report, comment_header, frontmatter};
 
 const REQUIRED: &[&str] = &["targets", "last-reviewed", "sources"];
 
-// last-used is retired everywhere: whether a resource is still referenced is read from the
-// repository by audit-freshness, not stored. A research topic also must not have a status:
-// a topic on disk is unresolved by definition, and deletion is the only promotion signal
-// (agents/metadata.md). Both are rejected, not ignored, so the retired shapes can't come back.
-const FORBIDDEN: &[&str] = &["last-used"];
-const RESEARCH_FORBIDDEN: &[&str] = &["last-used", "status"];
+// A research topic must not have a status: a topic on disk is unresolved by definition, and
+// deletion is the only promotion signal (agents/metadata.md). It's rejected, not ignored, so
+// the retired field can't come back.
+const RESEARCH_FORBIDDEN: &[&str] = &["status"];
 
 const DATE_FIELDS: &[&str] = &["last-reviewed"];
 
@@ -58,9 +56,9 @@ pub fn run(repo: &Repo) -> Result<Report> {
     }
 
     let kinds = [
-        (&opinions, frontmatter::parse as Parse, FORBIDDEN),
+        (&opinions, frontmatter::parse as Parse, &[][..]),
         (&research, frontmatter::parse, RESEARCH_FORBIDDEN),
-        (&templates, comment_header::parse, FORBIDDEN),
+        (&templates, comment_header::parse, &[]),
     ];
     let mut resources = Vec::new();
     for (paths, parse, forbidden) in kinds {
@@ -282,40 +280,14 @@ mod tests {
     }
 
     #[test]
-    fn last_used_is_a_finding() {
-        let fixture = repository()
-            .file(
-                "opinions/rust.md",
-                &OPINION.replace("---\n# Rust", "last-used: 2026-10-14\n---\n# Rust"),
-            )
-            .file(
-                "templates/Cargo.toml",
-                &TEMPLATE.replace(" | sources", " | last-used: 2026-10-14 | sources"),
-            );
-        assert_eq!(
-            errors(&fixture),
-            [
-                "opinions/rust.md: field 'last-used' isn't allowed here",
-                "templates/Cargo.toml: field 'last-used' isn't allowed here",
-            ]
-        );
-    }
-
-    #[test]
-    fn a_research_topic_rejects_the_retired_fields() {
+    fn a_research_topic_rejects_a_status() {
         let fixture = repository().file(
             "research/async.md",
-            &OPINION.replace(
-                "---\n# Rust",
-                "last-used: 2026-10-14\nstatus: open\n---\n# Rust",
-            ),
+            &OPINION.replace("---\n# Rust", "status: open\n---\n# Rust"),
         );
         assert_eq!(
             errors(&fixture),
-            [
-                "research/async.md: field 'last-used' isn't allowed here",
-                "research/async.md: field 'status' isn't allowed here",
-            ]
+            ["research/async.md: field 'status' isn't allowed here"]
         );
     }
 
