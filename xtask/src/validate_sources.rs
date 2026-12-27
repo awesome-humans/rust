@@ -110,7 +110,9 @@ fn citing(repo: &Repo, errors: &mut Vec<String>) -> Result<Vec<Citing>> {
             continue;
         };
 
-        if let Some(ids) = fields.get("sources").and_then(frontmatter::list) {
+        if let Some(mut ids) = fields.get("sources").and_then(frontmatter::list) {
+            // validate-metadata reports a blank item.
+            ids.retain(|id| !id.is_empty());
             citing.push(Citing { path, ids });
         }
     }

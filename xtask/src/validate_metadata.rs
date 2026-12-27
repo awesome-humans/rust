@@ -114,7 +114,7 @@ fn check(resource: &Resource, errors: &mut Vec<String>) {
         };
         match frontmatter::list(value) {
             None => errors.push(format!("{path}: '{field}' must be a list")),
-            Some(items) if items.is_empty() || items.iter().any(String::is_empty) => {
+            Some(items) if items.iter().any(String::is_empty) => {
                 errors.push(format!("{path}: '{field}' has an empty item"));
             }
             Some(_) => {}
@@ -149,7 +149,8 @@ fn check(resource: &Resource, errors: &mut Vec<String>) {
     if let Some(ids) = fields.get("sources").and_then(frontmatter::list) {
         let mut sorted = ids.clone();
         sorted.sort();
-        if ids != sorted {
+        // A blank item is reported above, and has no place in the order.
+        if ids != sorted && !ids.iter().any(String::is_empty) {
             errors.push(format!(
                 "{path}: 'sources' isn't sorted; expected [{}]",
                 sorted.join(", ")
@@ -299,13 +300,20 @@ mod tests {
         let fixture = repository()
             .file("opinions/a.md", &OPINION.replace(targets, "{a: b}"))
             .file("opinions/b.md", &OPINION.replace(targets, "[null]"))
-            .file("templates/a.toml", &TEMPLATE.replace("rust-1.99", ","));
+            .file("opinions/c.md", &OPINION.replace(targets, "[\" \"]"))
+            .file("templates/a.toml", &TEMPLATE.replace("rust-1.99", ","))
+            .file(
+                "templates/b.toml",
+                &TEMPLATE.replace("sources: rust-docs", "sources: matklad, , rust-docs"),
+            );
         assert_eq!(
             errors(&fixture),
             [
                 "opinions/a.md: 'targets' must be a list",
                 "opinions/b.md: 'targets' has an empty item",
+                "opinions/c.md: 'targets' has an empty item",
                 "templates/a.toml: 'targets' has an empty item",
+                "templates/b.toml: 'sources' has an empty item",
             ]
         );
     }

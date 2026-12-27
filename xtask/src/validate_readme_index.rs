@@ -23,8 +23,10 @@ static SECTION_HEADING: LazyLock<Regex> =
 // A Scope bullet's bold title: its text and target, in groups 1 and 2, when it's a link, as in
 // **[Title](...):**, and group 3 when it's plain text, as in **Crates:**.
 static SCOPE_BULLET: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?m)^- \*\*(?:\[([^\]]+)]\(([^)#\s]+)[^)]*\)|([^*]+?):?\*\*)")
-        .expect("valid pattern")
+    Regex::new(
+        r#"(?m)^- \*\*(?:\[([^\]]+)]\(([^)#\s]+)(?:#[^)\s]*)?(?:\s+"[^"]*")?\)|([^*]+?):?\*\*)"#,
+    )
+    .expect("valid pattern")
 });
 
 static TREE_OPINIONS_NODE: LazyLock<Regex> =
@@ -357,6 +359,22 @@ mod tests {
         );
         assert_eq!(
             errors(&fixture(&readme)),
+            [
+                "README.md: Scope has no bullet linking to opinions/rust.md: add one when adding an opinion"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_bullet_title_link_can_have_an_anchor_or_a_quoted_title() {
+        let link = "[Rust](opinions/rust.md)";
+        let valid = README_TEXT.replace(link, "[Rust](opinions/rust.md#lints \"The language\")");
+        assert_eq!(errors(&fixture(&valid)), Vec::<String>::new());
+
+        // Markdown doesn't read this as a link, because its title has no quotes.
+        let broken = README_TEXT.replace(link, "[Rust](opinions/rust.md the language)");
+        assert_eq!(
+            errors(&fixture(&broken)),
             [
                 "README.md: Scope has no bullet linking to opinions/rust.md: add one when adding an opinion"
             ]
