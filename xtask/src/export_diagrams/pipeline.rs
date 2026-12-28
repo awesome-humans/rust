@@ -129,7 +129,7 @@ const ROWS: &[Row] = &[
     },
     Row {
         lane: Lane::Opinions,
-        picks_up: &["release-watch PR,", "or a newer pin"],
+        picks_up: &["release PR, newer pin,", "or shipped feature"],
         skill: "refresh-rust-versions",
         branch: Some("refresh/rust-<version>"),
         human_gate: "review",
