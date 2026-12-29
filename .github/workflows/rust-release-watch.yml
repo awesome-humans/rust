@@ -101,7 +101,7 @@ jobs:
       # Runs even without a difference from main: the action then closes an open trigger pull
       # request, and `delete-branch` removes its branch.
       - name: Open, update, or close the trigger PR
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           branch: automation/rust-release-watch
           delete-branch: true
