@@ -18,6 +18,7 @@
 - Keep the exit codes: 0 when clean, 1 for findings, and 2 when not run from the repository root. CI and the skills read them.
 - Test each check with `#[cfg(test)]` cases built from the failures it catches, such as a relative date or a duplicate roster ID, and run them with `just test`.
 - When you add or rename a subcommand, update the table in [README.md: Repository scripts](../README.md#repository-scripts) and the layout tree.
+- When a job fails because install-action doesn't support a tool's version, update install-action to a release whose manifest has that version, and never remove `fallback: none`.
 - Renovate bumps the crates in `xtask/Cargo.toml` and the root workspace. `renovate.json` turns the cargo manager off under `templates/`, because those pins are content that `refresh-rust-versions` maintains.
 - Single-file Cargo scripts (`cargo -Zscript`) are still unstable, tracked in [rust-lang/cargo#12207](https://github.com/rust-lang/cargo/issues/12207), and running checks on nightly would break the repository's own "latest stable" rule. When they stabilise, consider moving each check to a script, as the .NET repository's file-based apps do. **Review by 2027-04-01.**
 
